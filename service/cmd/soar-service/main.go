@@ -43,6 +43,7 @@ import (
 	"soar/service/internal/status"
 	"soar/service/internal/store"
 	"soar/service/internal/store/sqlite"
+	"soar/service/internal/svc"
 	"soar/service/internal/vault"
 )
 
@@ -58,8 +59,28 @@ func main() {
 		os.Exit(run(slog.LevelInfo))
 	case "debug":
 		os.Exit(run(slog.LevelDebug))
+	case "install":
+		// Register the per-user auto-start task (logon trigger + recovery)
+		// and start it. Data is kept on uninstall.
+		if err := svc.Install(); err != nil {
+			fmt.Fprintf(os.Stderr, "soar-service install: %v\n", err)
+			os.Exit(1)
+		}
+		fmt.Println("installed: SOAR service registered (auto-start at logon, restart on failure)")
+	case "uninstall":
+		if err := svc.Uninstall(); err != nil {
+			fmt.Fprintf(os.Stderr, "soar-service uninstall: %v\n", err)
+			os.Exit(1)
+		}
+		fmt.Println("uninstalled: task removed; data kept at %ProgramData%\\SOAR")
+	case "start":
+		if err := svc.Start(); err != nil {
+			fmt.Fprintf(os.Stderr, "soar-service start: %v\n", err)
+			os.Exit(1)
+		}
+		fmt.Println("task started")
 	default:
-		fmt.Fprintf(os.Stderr, "soar-service: unknown command %q (run|debug)\n", cmd)
+		fmt.Fprintf(os.Stderr, "soar-service: unknown command %q (run|debug|install|uninstall|start)\n", cmd)
 		os.Exit(2)
 	}
 }

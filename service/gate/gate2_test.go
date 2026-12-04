@@ -29,7 +29,18 @@ import (
 // kvSecret reads the ingest HMAC secret from the service's kv table.
 func kvSecret(t *testing.T, dataDir string) string {
 	t.Helper()
-	db, err := sql.Open("sqlite", "file:"+filepath.Join(dataDir, "SOAR.db")+"?mode=ro")
+	dbPath := filepath.Join(dataDir, "SOAR.db")
+	if fi, statErr := os.Stat(dbPath); statErr != nil {
+		entries, _ := os.ReadDir(dataDir)
+		names := make([]string, 0, len(entries))
+		for _, e := range entries {
+			names = append(names, e.Name())
+		}
+		t.Fatalf("kv source DB missing: %v (dir has: %s)", statErr, strings.Join(names, ", "))
+	} else if fi.Size() == 0 {
+		t.Fatalf("kv source DB is empty")
+	}
+	db, err := sql.Open("sqlite", "file:"+dbPath+"?mode=ro")
 	if err != nil {
 		t.Fatal(err)
 	}

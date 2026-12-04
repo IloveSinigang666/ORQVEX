@@ -170,27 +170,72 @@ fn service_status() -> Result<String, String> {
 fn main() {
     tauri::Builder::default()
         // Must be the first plugin: a second launch hands its args over and
-        // this callback focuses the existing window instead.
+        // this callback focuses (or un-hides) the existing window instead.
+        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             if let Some(window) = app.get_webview_window("main") {
+                let _ = window.show();
+                let _ = window.unminimize();
                 let _ = window.set_focus();
             }
         }))
         .invoke_handler(tauri::generate_handler![pipe_call, service_status, start_service, save_text_file])
-        .setup(|_app| {
+        .setup(|app| {
             // Auto-start the background service (Docker-Desktop model). The
             // repair screen offers the same action when it dies later.
             std::thread::spawn(|| {
                 let _ = start_service_impl();
             });
+
+            // Tray: SOAR lives in the tray; closing the window keeps the
+            // service and the session (close-to-tray).
+            use tauri::menu::{Menu, MenuItem};
+            use tauri::tray::TrayIconBuilder;
+            let show = MenuItem::with_id(app, "show", "Show SOAR", true, None::<&str>)?;
+            let quit = MenuItem::with_id(app, "quit", "Quit SOAR", true, None::<&str>)?;
+            let menu = Menu::with_items(app, &[&show, &quit])?;
+            TrayIconBuilder::with_id("main-tray")
+                .icon(app.default_window_icon().unwrap().clone())
+                .tooltip("SOAR — Security Orchestration Platform")
+                .menu(&menu)
+                .on_menu_event(|app, event| {
+                    if event.id.as_ref() == "show" {
+                        if let Some(w) = app.get_webview_window("main") {
+                            let _ = w.show();
+                            let _ = w.set_focus();
+                        }
+                    } else if event.id.as_ref() == "quit" {
+                        app.exit(0);
+                    }
+                })
+                .on_tray_icon_event(|tray, event| {
+                    // Left-click / double-click restores the window.
+                    if let tauri::tray::TrayIconEvent::Click { button: tauri::tray::MouseButton::Left, button_state: tauri::tray::MouseButtonState::Up, .. } = event {
+                        if let Some(w) = tray.app_handle().get_webview_window("main") {
+                            let _ = w.show();
+                            let _ = w.set_focus();
+                        }
+                    }
+                })
+                .build(app)?;
+
             Ok(())
+        })
+        .on_window_event(|window, event| {
+            // Close-to-tray: the X control hides the window; the service and
+            // the session keep running. Quit lives in the tray menu.
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                let _ = window.hide();
+                api.prevent_close();
+            }
         })
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
 
 /// Locate the staged service binary: next to the UI executable when
-/// installed, or the Tauri binaries folder in dev builds.
+/// installed, or the Tauri binaries folder in dev builds (both the plain
+/// and target-triple-suffixed sidecar names are probed).
 fn service_binary_path() -> Option<std::path::PathBuf> {
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
@@ -200,9 +245,12 @@ fn service_binary_path() -> Option<std::path::PathBuf> {
             }
         }
     }
-    let dev = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("binaries/soar-service.exe");
-    if dev.exists() {
-        return Some(dev);
+    let dev = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("binaries");
+    for name in ["soar-service.exe", "soar-service-x86_64-pc-windows-msvc.exe"] {
+        let p = dev.join(name);
+        if p.exists() {
+            return Some(p);
+        }
     }
     None
 }
