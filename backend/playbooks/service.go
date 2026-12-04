@@ -11,8 +11,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"soar/backend/internal/engine"
-	"soar/backend/internal/nodes"
+	"soar/backend/engine"
+	"soar/backend/nodes"
 )
 
 // GraphInput re-exported for handler ergonomics.

@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"time"
 
-	"soar/backend/internal/auth"
+	"soar/backend/auth"
 )
 
 // ---- auth ----

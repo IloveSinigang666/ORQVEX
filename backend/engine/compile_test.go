@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"soar/backend/internal/nodes"
+	"soar/backend/nodes"
 )
 
 func reg() *nodes.Registry { return nodes.NewRegistry(nodes.NewDeps(nil, nil, nil, nil)) }

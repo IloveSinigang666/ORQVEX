@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"soar/backend/internal/nodes"
+	"soar/backend/nodes"
 )
 
 func marshalOrEmpty(v any) []byte {

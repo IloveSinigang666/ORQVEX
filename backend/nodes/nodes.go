@@ -14,7 +14,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"soar/backend/internal/expr"
+	"soar/backend/expr"
 )
 
 func renderTemplateString(s string, ctx map[string]any) any {

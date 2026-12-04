@@ -11,9 +11,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/robfig/cron/v3"
 
-	"soar/backend/internal/engine"
-	"soar/backend/internal/nodes"
-	"soar/backend/internal/playbooks"
+	"soar/backend/engine"
+	"soar/backend/nodes"
+	"soar/backend/playbooks"
 )
 
 func seedPhase2(ctx context.Context, pool *pgxpool.Pool, log interface{ Info(string, ...any) }, reg *nodes.Registry) error {

@@ -16,8 +16,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"soar/backend/internal/alerts"
-	"soar/backend/internal/auth"
+	"soar/backend/alerts"
+	"soar/backend/auth"
 )
 
 // ---- ingestion ----

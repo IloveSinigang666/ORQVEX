@@ -9,9 +9,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"soar/backend/internal/alerts"
-	"soar/backend/internal/auth"
-	"soar/backend/internal/incidents"
+	"soar/backend/alerts"
+	"soar/backend/auth"
+	"soar/backend/incidents"
 )
 
 func authFromContext(r *http.Request) (*auth.Claims, bool) {

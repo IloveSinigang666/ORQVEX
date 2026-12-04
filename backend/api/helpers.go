@@ -8,7 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/robfig/cron/v3"
 
-	"soar/backend/internal/auth"
+	"soar/backend/auth"
 )
 
 func actorName(r *http.Request) string {

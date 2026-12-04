@@ -17,7 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
-	"soar/backend/internal/auth"
+	"soar/backend/auth"
 )
 
 var sourceNameRe = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,39}$`)
