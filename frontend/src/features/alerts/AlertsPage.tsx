@@ -10,7 +10,8 @@ import {
   SevBadge, AlertStatusBadge, SourceChip, Avatar, Drawer, Tabs, KV, EmptyState,
   SimBadge, LogConsole, PageHeader, CardTitle, toneFg,
 } from '../../components/ui'
-import { fmtDateTime, fmtRel, download } from '../../lib/utils'
+import { fmtDateTime, fmtRel } from '../../lib/utils'
+import { exportText, toCsv } from '../../lib/export'
 import type { Alert, Indicator, EvidenceItem, AlertStatus } from '../../mock/types'
 
 const ANALYST_ROLES = ['analyst', 'admin', 'approver']
@@ -62,9 +63,25 @@ export function AlertsPage() {
     { key: 'assignee', header: 'Assignee', width: '44px', render: (a) => <Avatar name={a.assignee} /> },
   ]
 
-  function exportJson() {
-    download('soar-alerts-export.json', JSON.stringify(rows, null, 2))
-    toast(`Exported ${rows.length} alerts as JSON`)
+  async function exportJson() {
+    // Desktop: native save dialog. Web: blob download. Same call site.
+    const saved = await exportText('soar-alerts-export.json', JSON.stringify(rows, null, 2), 'application/json')
+    if (saved) toast(`Exported ${rows.length} alerts — ${saved}`)
+  }
+
+  async function exportCsv() {
+    const csv = toCsv(rows as unknown as Array<Record<string, unknown>>, [
+      { key: 'receivedAt', header: 'receivedAt' },
+      { key: 'severity', header: 'severity' },
+      { key: 'status', header: 'status' },
+      { key: 'title', header: 'title' },
+      { key: 'source', header: 'source' },
+      { key: 'category', header: 'category' },
+      { key: 'duplicateCount', header: 'duplicates' },
+      { key: 'id', header: 'id' },
+    ])
+    const saved = await exportText('soar-alerts-export.csv', csv, 'text/csv')
+    if (saved) toast(`Exported ${rows.length} alerts — ${saved}`)
   }
 
   function importJson(e: React.ChangeEvent<HTMLInputElement>) {
@@ -97,7 +114,8 @@ export function AlertsPage() {
           {isLoading ? 'loading...' : `${data?.total ?? 0} alerts (live API)`}
         </span>
         <div className="ml-auto flex gap-2">
-          <button className="btn btn-secondary" onClick={exportJson}><Download size={14} /> Export</button>
+          <button className="btn btn-secondary" onClick={() => void exportCsv()}><Download size={14} /> CSV</button>
+          <button className="btn btn-secondary" onClick={() => void exportJson()}><Download size={14} /> Export</button>
           <label className="btn btn-secondary cursor-pointer">
             <Upload size={14} /> Import JSON
             <input type="file" accept=".json" className="hidden" onChange={importJson} />

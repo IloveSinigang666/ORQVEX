@@ -4,8 +4,11 @@ import { useQuery } from '@tanstack/react-query'
 import { useUi } from './stores/ui'
 import { getToken, clearTokens } from './api/client'
 import { fetchMe } from './api/endpoints'
+import { isDesktop } from './api/transport'
+import { useServiceStatus } from './api/hooks'
 import { AppShell } from './components/shell/AppShell'
 import { LoginPage } from './features/login/LoginPage'
+import { RepairScreen } from './features/service/RepairScreen'
 import { OverviewPage } from './features/overview/OverviewPage'
 import { AlertsPage } from './features/alerts/AlertsPage'
 import { IncidentsPage } from './features/incidents/IncidentsPage'
@@ -23,12 +26,19 @@ import { LoaderCircle } from 'lucide-react'
 export default function App() {
   const session = useUi((s) => s.session)
   const setSession = useUi((s) => s.setSession)
+  const desktop = isDesktop()
   const hasToken = !!getToken()
 
+  // Desktop: the background service injects the session JWT per request —
+  // no login screen exists. Service health is polled fresh every second;
+  // when it is down, the repair screen takes over until it returns.
+  const serviceQuery = useServiceStatus()
+  const serviceUp = desktop ? !!serviceQuery.data?.running : true
+
   const meQuery = useQuery({
-    queryKey: ['me'],
+    queryKey: ['me', serviceUp],
     queryFn: fetchMe,
-    enabled: hasToken,
+    enabled: desktop || hasToken,
     retry: false,
     staleTime: Infinity,
   })
@@ -39,18 +49,23 @@ export default function App() {
     }
   }, [meQuery.data, session, setSession])
 
-  // No token, or the token was rejected → login screen.
-  if (!hasToken || meQuery.isError) {
+  // Desktop: service down → repair screen (auto-retry + auto-start).
+  if (desktop && !serviceUp) {
+    return <RepairScreen />
+  }
+
+  // Web: no token, or the token was rejected → login screen.
+  if (!desktop && (!hasToken || meQuery.isError)) {
     if (meQuery.isError) clearTokens()
     return <LoginPage />
   }
 
-  // Token present but /me still resolving → splash.
+  // Session still resolving → splash.
   if (!session) {
     return (
       <div className="min-h-[100dvh] flex items-center justify-center gap-3 text-fg-subtle">
         <LoaderCircle size={18} className="animate-spin" />
-        <span className="text-[13px]">Restoring session…</span>
+        <span className="text-[13px]">{desktop ? 'Connecting to the SOAR service…' : 'Restoring session…'}</span>
       </div>
     )
   }
