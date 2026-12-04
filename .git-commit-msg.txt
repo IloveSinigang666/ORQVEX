@@ -1,18 +1,57 @@
-Phase 1a (step 1): promote shared packages to public paths
+Phase 1b: full SQLite data layer + REAL router over the pipe (desktop)
 
-Go internal/ packages cannot be imported across modules (quality rule);
-the desktop service module (soar/service) must import the API router,
-engine, connectors, normalization and audit logic. Promote every shared
-package from backend/internal/X to backend/X:
+The desktop service now runs the complete lab API router on SQLite —
+locked rule 3 (entire store ported, identical DTOs/semantics) and rule 1
+(swap the desktop service to the real router).
 
-  alerts api audit auth config engine expr incidents integrations
-  logging nodes notify playbooks seed
+SQLite schema (service/internal/store/migrations, 0000-0005):
+- faithful port of the 5 Postgres migrations: TEXT uuids (Go-generated),
+  fixed-width UTC text timestamps (lexicographic == chronological),
+  JSONB -> TEXT, TEXT[] -> JSON arrays, BYTEA -> BLOB, identity ->
+  INTEGER PK, incident_ref_seq -> counters table, partial indexes kept,
+  audit immutability trigger -> BEFORE UPDATE/DELETE RAISE(ABORT)
+  (verified by test: UPDATE/DELETE physically rejected).
 
-- git mv only; zero code changes inside the packages.
-- Import rewrite soar/backend/internal/<pkg> -> soar/backend/<pkg> across
-  all .go files (lookahead keeps internal/db).
-- backend/internal/db (the pgx migration runner + SQL migrations) stays
-  internal: it is Postgres/lab-only and imported solely by
-  cmd/soar-server.
+SQLite stores (service/internal/store/sqlite/*) — every exported
+interface from Phase 1a implemented with compile-time assertions
+(var _ X.Store = ...):
+- audit: BEGIN IMMEDIATE replaces the advisory lock; chain preimage via
+  the shared audit.Hash/HashTS/VerifyChain. Concurrent inserts verified;
+  chain-tip reads and verify walks order by rowid (insertion order) —
+  microsecond timestamp ties made (ts,id) ordering unsafe, divergence
+  documented in code.
+- alerts (19 methods): dedupe absorb window and 7-day correlation windows
+  become Go-computed cutoffs; UPDATE..FROM join in Assign becomes an
+  EXISTS-guarded UPDATE + name lookup in one tx.
+- incidents, playbooks (CREATE/AddVersion tx with compiled snapshots),
+  auth, integrations (ConfigStore+VaultStore), notify, engine (LoadAndClaim
+  tx, DISTINCT ON -> GROUP BY + MAX(attempt), logs || jsonb ->
+  json_insert('$[#]'), duration via julianday, jsonb containment ->
+  json_each EXISTS), api+seed Queries (FILTER -> SUM(CASE), TRUNCATE ->
+  ordered DELETEs; audit_logs deliberately retained across resets — the
+  SQLite trigger forbids wiping the chain).
 
-Gates: go build ./... OK; go test ./... (engine, expr) OK.
+Desktop service wiring (cmd/soar-service/main.go):
+- constructs the REAL api.Server from the promoted backend packages with
+  SQLite stores, node registry, engine and seed — same middleware, same
+  61 routes; auto-session JWT injected per pipe request (secret + admin
+  identity persisted in kv; identity re-bound to the seeded admin row).
+- root mux serves the real router + an unauthenticated
+  GET /api/v1/service/status (Tauri probe).
+- ingest listener (127.0.0.1:8080 ONLY) serves the same router: webhook
+  ingestion with both HMAC schemes is live on the desktop.
+
+E2E gates (service/e2e, real binaries + real named pipe):
+- TestPhase1RealRouterOverPipe: alerts/playbooks/incidents/audit/verify/
+  integrations all served through the pipe from SQLite; hash chain
+  verifies valid.
+- TestPhase1WebhookIngestDedupeFanout: signed webhook (bare
+  X-Aegis-Signature) through the loopback listener -> normalized alert ->
+  replay deduped -> bad signature 401 -> critical detection fans out to
+  the seeded EDR containment playbook (json_each containment query) and
+  creates an alert-triggered execution.
+- Phase 0 slice tests still green (health, /auth/me without client
+  tokens, service status, loopback-only bind assertion via netstat).
+
+Gates: go build/vet/test ./... (service) OK; backend unit tests OK;
+lab gate-test.ps1 + gate-test-phase2.ps1 PASSED (Phase 1a commit).

@@ -76,6 +76,14 @@ func New(kv *store.KV) (*Manager, error) {
 // Admin returns the local admin identity.
 func (m *Manager) Admin() Identity { return m.admin }
 
+// Secret returns the service JWT secret (HS256). The desktop auth service
+// is constructed with the SAME secret so injected tokens verify.
+func (m *Manager) Secret() string { return string(m.secret) }
+
+// SetAdmin overrides the local admin identity (used after the desktop seed
+// provisions the real admin user so token claims match DB rows).
+func (m *Manager) SetAdmin(id Identity) { m.admin = id }
+
 // Mint issues a fresh access token for the local admin.
 func (m *Manager) Mint() (string, error) {
 	now := time.Now()
