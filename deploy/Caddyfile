@@ -1,0 +1,28 @@
+# SOAR TLS termination. Replace soar.example.com with your hostname,
+# or use :443 with cert files for on-prem deployments.
+soar.example.com {
+	# Reverse proxy to the SOAR API (host gateway) and the frontend bundle.
+	# In production the frontend dist/ is served by Caddy directly.
+	handle /api/* {
+		reverse_proxy host.docker.internal:8080
+	}
+
+	handle /ws* {
+		reverse_proxy host.docker.internal:8080
+	}
+
+	handle {
+		root * /srv/soar-frontend
+		try_files {path} /index.html
+		file_server
+	}
+
+	# Conservative security headers (mirrors the API's).
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+}

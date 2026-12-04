@@ -1,0 +1,78 @@
+import { useEffect } from 'react'
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
+import { useUi } from './stores/ui'
+import { getToken, clearTokens } from './api/client'
+import { fetchMe } from './api/endpoints'
+import { AppShell } from './components/shell/AppShell'
+import { LoginPage } from './features/login/LoginPage'
+import { OverviewPage } from './features/overview/OverviewPage'
+import { AlertsPage } from './features/alerts/AlertsPage'
+import { IncidentsPage } from './features/incidents/IncidentsPage'
+import { TasksApprovalsPage } from './features/tasks/TasksApprovalsPage'
+import { PlaybooksPage } from './features/playbooks/PlaybooksPage'
+import { BuilderPage } from './features/builder/BuilderPage'
+import { ExecutionsPage } from './features/executions/ExecutionsPage'
+import { IntegrationsPage } from './features/integrations/IntegrationsPage'
+import { VaultPage } from './features/vault/VaultPage'
+import { AnalyticsPage } from './features/analytics/AnalyticsPage'
+import { ReportsPage } from './features/reports/ReportsPage'
+import { SettingsPage } from './features/settings/SettingsPage'
+import { LoaderCircle } from 'lucide-react'
+
+export default function App() {
+  const session = useUi((s) => s.session)
+  const setSession = useUi((s) => s.setSession)
+  const hasToken = !!getToken()
+
+  const meQuery = useQuery({
+    queryKey: ['me'],
+    queryFn: fetchMe,
+    enabled: hasToken,
+    retry: false,
+    staleTime: Infinity,
+  })
+
+  useEffect(() => {
+    if (meQuery.data) {
+      if (!session || session.id !== meQuery.data.id) setSession(meQuery.data)
+    }
+  }, [meQuery.data, session, setSession])
+
+  // No token, or the token was rejected → login screen.
+  if (!hasToken || meQuery.isError) {
+    if (meQuery.isError) clearTokens()
+    return <LoginPage />
+  }
+
+  // Token present but /me still resolving → splash.
+  if (!session) {
+    return (
+      <div className="min-h-[100dvh] flex items-center justify-center gap-3 text-fg-subtle">
+        <LoaderCircle size={18} className="animate-spin" />
+        <span className="text-[13px]">Restoring session…</span>
+      </div>
+    )
+  }
+
+  return (
+    <Routes>
+      <Route element={<AppShell />}>
+        <Route index element={<OverviewPage />} />
+        <Route path="alerts" element={<AlertsPage />} />
+        <Route path="incidents" element={<IncidentsPage />} />
+        <Route path="incidents/:id" element={<IncidentsPage />} />
+        <Route path="tasks" element={<TasksApprovalsPage />} />
+        <Route path="playbooks" element={<PlaybooksPage />} />
+        <Route path="builder" element={<BuilderPage />} />
+        <Route path="executions" element={<ExecutionsPage />} />
+        <Route path="integrations" element={<IntegrationsPage />} />
+        <Route path="vault" element={<VaultPage />} />
+        <Route path="analytics" element={<AnalyticsPage />} />
+        <Route path="reports" element={<ReportsPage />} />
+        <Route path="settings" element={<SettingsPage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Route>
+    </Routes>
+  )
+}

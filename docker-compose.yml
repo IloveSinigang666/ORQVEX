@@ -1,0 +1,33 @@
+# SOAR Phase 1 dev stack — Postgres + Redis.
+# The Go server runs on the host during development (`go run ./cmd/soar-server`).
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: soar-postgres
+    environment:
+      POSTGRES_USER: soar
+      POSTGRES_PASSWORD: soar_dev
+      POSTGRES_DB: soar
+    ports:
+      - "5433:5432"
+    volumes:
+      - soar_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U soar -d soar"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: soar-redis
+    ports:
+      - "6380:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  soar_pgdata:

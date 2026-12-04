@@ -1,0 +1,450 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ============================================================================
+   SOAR design system — tokens
+   60-30-10: dominant neutral background, secondary surfaces, indigo accent.
+   ========================================================================= */
+
+@theme inline {
+  --color-outer: var(--outer);
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-panel-2: var(--panel-2);
+  --color-sidebar: var(--sidebar);
+  --color-hover: var(--hover);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", "JetBrains Mono", monospace;
+  --radius-shell: 16px;
+  --radius-card: 12px;
+  --radius-ctl: 8px;
+  --radius-pill: 999px;
+}
+
+/* ---- Light theme ---- */
+:root {
+  color-scheme: light;
+  --outer: #E8EBF0;
+  --bg: #F5F6F8;
+  --panel: #FFFFFF;
+  --panel-2: #F8F9FB;
+  --sidebar: #FFFFFF;
+  --hover: #EEF0F4;
+  --border: #E2E5EA;
+  --border-strong: #CBD2DC;
+  --fg: #182230;
+  --fg-muted: #667085;
+  --fg-subtle: #717B8C;
+  --accent: #5145CD;
+  --accent-hover: #4338B5;
+  --accent-fg: #FFFFFF;
+  --accent-soft: #EEECFB;
+
+  /* glass composites (opaque fallbacks live in the @supports block) */
+  --glass-shell-bg: rgba(255, 255, 255, 0.62);
+  --glass-bar-bg: rgba(255, 255, 255, 0.78);
+  --glass-pop-bg: rgba(255, 255, 255, 0.92);
+  --glass-border: rgba(255, 255, 255, 0.65);
+
+  /* shadows */
+  --shadow-shell: 0 0 0 1px rgba(16, 24, 40, 0.04), 0 1px 2px rgba(16, 24, 40, 0.05),
+    0 12px 32px -8px rgba(16, 24, 40, 0.14), 0 32px 80px -16px rgba(16, 24, 40, 0.18);
+  --shadow-pop: 0 4px 10px -2px rgba(16, 24, 40, 0.08), 0 16px 40px -8px rgba(16, 24, 40, 0.18);
+  --shadow-overlay: 0 24px 64px -12px rgba(16, 24, 40, 0.28);
+
+  /* semantic — critical / high / medium / low / success / neutral */
+  --sev-critical: #DC2626;  --sev-critical-fg: #B42318;  --sev-critical-bg: #FEF1F0;  --sev-critical-border: #F5C6C2;
+  --sev-warning: #EA580C;   --sev-warning-fg: #B93815;   --sev-warning-bg: #FEF0E7;   --sev-warning-border: #F6CDB2;
+  --sev-pending: #CA8A04;   --sev-pending-fg: #946800;   --sev-pending-bg: #FBF3DF;   --sev-pending-border: #EDDCA8;
+  --sev-info: #2563EB;      --sev-info-fg: #175CD3;      --sev-info-bg: #EAF0FE;      --sev-info-border: #C2D4F7;
+  --sev-success: #059669;   --sev-success-fg: #067647;   --sev-success-bg: #E9F6F0;   --sev-success-border: #B3DECB;
+  --sev-neutral: #64748B;   --sev-neutral-fg: #4B5565;   --sev-neutral-bg: #EEF0F4;   --sev-neutral-border: #D5DAE2;
+}
+
+/* ---- Dark theme — deep, quiet, professional (reference-calibrated) ---- */
+.dark {
+  color-scheme: dark;
+  --outer: #0C0D10;
+  --bg: #121317;
+  --panel: #191B20;
+  --panel-2: #1F2228;
+  --sidebar: rgba(25, 27, 32, 0.88);
+  --hover: #242830;
+  --border: #292E37;
+  --border-strong: #3A4150;
+  --fg: #F2F4F7;
+  --fg-muted: #9AA3B2;
+  --fg-subtle: #7E8795;
+  --accent: #8B83E8;
+  --accent-hover: #A49DF2;
+  --accent-fg: #16142B;
+  --accent-soft: #2C2947;
+
+  --glass-shell-bg: rgba(18, 19, 23, 0.76);
+  --glass-bar-bg: rgba(18, 19, 23, 0.82);
+  --glass-pop-bg: rgba(31, 34, 40, 0.95);
+  --glass-border: rgba(58, 65, 80, 0.5);
+
+  --shadow-shell: 0 0 0 1px rgba(0, 0, 0, 0.4), 0 1px 2px rgba(0, 0, 0, 0.45),
+    0 12px 32px -8px rgba(0, 0, 0, 0.55), 0 32px 80px -16px rgba(0, 0, 0, 0.6);
+  --shadow-pop: 0 4px 10px -2px rgba(0, 0, 0, 0.45), 0 16px 40px -8px rgba(0, 0, 0, 0.55);
+  --shadow-overlay: 0 24px 64px -12px rgba(0, 0, 0, 0.7);
+
+  --sev-critical: #EF6A5E;  --sev-critical-fg: #FDA29B;  --sev-critical-bg: #37221F;  --sev-critical-border: #5A2E2A;
+  --sev-warning: #F08A3C;   --sev-warning-fg: #FDB022;   --sev-warning-bg: #33241A;   --sev-warning-border: #5E3820;
+  --sev-pending: #D9B545;   --sev-pending-fg: #EAAA08;   --sev-pending-bg: #2F2916;   --sev-pending-border: #50401D;
+  --sev-info: #6393F0;      --sev-info-fg: #84CAFF;      --sev-info-bg: #1C2534;      --sev-info-border: #2B3C58;
+  --sev-success: #2FA98A;   --sev-success-fg: #47CD89;   --sev-success-bg: #16251D;   --sev-success-border: #234C36;
+  --sev-neutral: #8A95A7;   --sev-neutral-fg: #A6B1C2;   --sev-neutral-bg: #23262D;   --sev-neutral-border: #383F4B;
+}
+
+/* ============================================================================
+   Base
+   ========================================================================= */
+
+html {
+  font-size: 14px; /* keeps rem-based Tailwind spacing at the density this UI was designed for */
+}
+
+body {
+  margin: 0;
+  color: var(--fg);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  /* outer viewport: soft neutral with restrained ambient light (§6) */
+  background:
+    radial-gradient(ellipse at 15% 10%, color-mix(in srgb, var(--accent) 5%, transparent), transparent 45%),
+    radial-gradient(ellipse at 85% 90%, rgba(100, 116, 139, 0.07), transparent 45%),
+    var(--outer);
+}
+
+/* Faint diagonal hatch on the outer viewport — visible only in the margins
+   around the floating shell. Static, ~2% opacity, theme-aware. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    115deg,
+    var(--outer-hatch) 0 1px,
+    transparent 1px 14px
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+:root { --outer-hatch: rgba(16, 24, 40, 0.02); }
+.dark { --outer-hatch: rgba(255, 255, 255, 0.017); }
+
+#root { position: relative; z-index: 1; }
+
+::selection { background: color-mix(in srgb, var(--accent) 26%, transparent); }
+
+/* Visible keyboard focus everywhere (§16) */
+:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 65%, transparent);
+  outline-offset: 1px;
+  border-radius: 3px;
+}
+
+/* Thin, unobtrusive scrollbars */
+* { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+*::-webkit-scrollbar-track { background: transparent; }
+
+/* Numeric alignment for metrics, counts, timestamps (§7) */
+.tabnum { font-variant-numeric: tabular-nums; }
+
+/* Collapsed-sidebar tooltip (aria-label still present for AT) */
+.nav-tooltip {
+  position: absolute;
+  left: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%);
+  background: var(--panel);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow: var(--shadow-pop);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease-out;
+  z-index: 60;
+}
+.group:hover .nav-tooltip,
+.group:focus-within .nav-tooltip { opacity: 1; }
+
+/* Technical identifiers — mono, slightly smaller, muted (§7) */
+.id-mono {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: -0.01em;
+}
+
+/* ============================================================================
+   Floating application shell (§3, §15)
+   ========================================================================= */
+
+#root {
+  height: 100dvh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  /* surrounding margins; reduced when vertical space is tight */
+  padding: 4dvh 4vw;
+}
+
+.app-shell {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  max-width: 1600px;
+  max-height: 1000px;
+  border-radius: var(--radius-shell);
+  border: 1px solid var(--glass-border);
+  background: var(--glass-shell-bg);
+  box-shadow: var(--shadow-shell);
+  overflow: hidden;
+  position: relative;
+  transition: border-radius 250ms cubic-bezier(0.32, 0.72, 0, 1), max-width 250ms cubic-bezier(0.32, 0.72, 0, 1), max-height 250ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* maximize/restore control target */
+.app-shell.maximized {
+  max-width: none;
+  max-height: none;
+  border-radius: 0;
+}
+
+/* Tablet: tighter margins */
+@media (max-width: 1279px) {
+  #root { padding: 2.5dvh 2vw; }
+}
+
+/* Mobile: fullscreen shell, no chrome margins (§15) */
+@media (max-width: 767px) {
+  #root { padding: 0; }
+  .app-shell { border-radius: 0; border: none; max-height: none; }
+}
+
+/* ============================================================================
+   Glassmorphism — selective, subtle (§4)
+   ========================================================================= */
+
+/* Header / sidebar surfaces */
+.glass-bar {
+  background: var(--glass-bar-bg);
+  border-color: var(--glass-border);
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .glass-bar {
+    -webkit-backdrop-filter: blur(14px) saturate(115%);
+    backdrop-filter: blur(14px) saturate(115%);
+  }
+}
+
+/* Popovers, dropdowns, menus, command palette, dialogs */
+.glass-pop {
+  background: var(--glass-pop-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-pop);
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .glass-pop {
+    -webkit-backdrop-filter: blur(16px) saturate(118%);
+    backdrop-filter: blur(16px) saturate(118%);
+  }
+}
+
+/* Browsers without backdrop-filter: solid, fully readable surfaces */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-bar { background: var(--panel); }
+  .glass-pop { background: var(--panel); }
+  .app-shell { background: var(--bg); }
+}
+
+/* ============================================================================
+   Components
+   ========================================================================= */
+
+@layer components {
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-1.5 text-[13px] font-medium
+      px-3 h-9 border border-transparent transition-colors cursor-pointer select-none
+      disabled:opacity-50 disabled:pointer-events-none whitespace-nowrap;
+    border-radius: var(--radius-ctl);
+  }
+  .btn-primary { background: var(--accent); color: var(--accent-fg); }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-secondary { @apply bg-panel border-border text-fg; }
+  .btn-secondary:hover { background: var(--hover); border-color: var(--border-strong); }
+  .btn-ghost { @apply text-fg-muted; }
+  .btn-ghost:hover { color: var(--fg); background: var(--hover); }
+  .btn-danger { background: var(--sev-critical-bg); border-color: var(--sev-critical-border); color: var(--sev-critical-fg); }
+  .btn-danger:hover { background: color-mix(in srgb, var(--sev-critical) 16%, var(--sev-critical-bg)); }
+  .btn-success { background: var(--sev-success-bg); border-color: var(--sev-success-border); color: var(--sev-success-fg); }
+  .btn-success:hover { background: color-mix(in srgb, var(--sev-success) 16%, var(--sev-success-bg)); }
+  .btn-xs { @apply h-7 px-2 text-[12px] gap-1; }
+  .btn-icon { @apply h-9 w-9 p-0 shrink-0; border-radius: var(--radius-pill); }
+
+  .input {
+    @apply w-full h-9 px-2.5 text-[13px] text-fg outline-none transition-colors
+      placeholder:text-fg-subtle disabled:opacity-50;
+    border-radius: var(--radius-ctl);
+    background: var(--panel);
+    border: 1px solid var(--border);
+  }
+  .input:hover:not(:disabled) { border-color: var(--border-strong); }
+  .input:focus { border-color: var(--accent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
+  .input-pill { border-radius: var(--radius-pill); padding-left: 14px; padding-right: 14px; }
+  textarea.input { @apply h-auto py-2 leading-relaxed; }
+  .label { @apply block text-[12px] font-medium text-fg-muted mb-1.5; }
+
+  .chip {
+    @apply inline-flex items-center gap-1 px-2 py-px text-[11px] font-medium leading-[18px] whitespace-nowrap;
+    border-radius: var(--radius-pill);
+  }
+
+  /* Pill segmented control (time ranges, view switches) */
+  .segmented {
+    @apply inline-flex items-center p-0.5;
+    border-radius: var(--radius-pill);
+    background: var(--hover);
+    border: 1px solid var(--border);
+  }
+  .segmented-item {
+    @apply h-7 px-3 text-[12px] font-medium inline-flex items-center cursor-pointer transition-colors;
+    border-radius: var(--radius-pill);
+    color: var(--fg-muted);
+  }
+  .segmented-item:hover { color: var(--fg); }
+  .segmented-item[aria-pressed='true'] { background: var(--accent); color: var(--accent-fg); }
+
+  .th {
+    @apply text-left text-[11.5px] font-semibold text-fg-subtle px-3 py-2.5 whitespace-nowrap select-none;
+  }
+  .td { @apply px-3 py-2.5 text-[13px] align-middle; font-variant-numeric: tabular-nums; }
+  .tr-hover { @apply transition-colors; }
+  .tr-hover:hover { background: var(--hover); }
+}
+
+/* ============================================================================
+   Motion (§14) — short, restrained, reduced-motion aware
+   ========================================================================= */
+
+@keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.toast-in { animation: toast-in 180ms cubic-bezier(0.32, 0.72, 0, 1); }
+
+@keyframes drawer-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.drawer-in { animation: drawer-in 200ms cubic-bezier(0.32, 0.72, 0, 1); }
+
+@keyframes modal-in { from { opacity: 0; transform: scale(0.98) translateY(4px); } to { opacity: 1; transform: none; } }
+.modal-in { animation: modal-in 200ms cubic-bezier(0.32, 0.72, 0, 1); }
+
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+.fade-in { animation: fade-in 150ms ease-out; }
+
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.skeleton {
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--hover) 25%, color-mix(in srgb, var(--hover) 55%, var(--panel-2)) 50%, var(--hover) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ============================================================================
+   Theme switch — circular reveal from the toggle (View Transitions)
+   The JS drives clip-path on ::view-transition-new(root); here we just remove
+   the default crossfade and layer the two snapshots.
+   ========================================================================= */
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) { z-index: 1; }
+::view-transition-new(root) { z-index: 2; }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(root),
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
+  }
+}
+
+/* ============================================================================
+   React Flow — neutral canvas, dot grid, quiet edges (§13)
+   ========================================================================= */
+
+.react-flow { background: transparent; }
+.canvas-dots {
+  background-image: radial-gradient(color-mix(in srgb, var(--border-strong) 62%, transparent) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+.react-flow__handle {
+  width: 9px; height: 9px; border-radius: 50%;
+  background: var(--panel); border: 1.5px solid var(--border-strong);
+  transition: border-color 140ms, transform 140ms;
+}
+.react-flow__handle:hover { border-color: var(--accent); transform: scale(1.2); }
+.react-flow__handle-connecting { border-color: var(--accent); }
+.react-flow__edge-path { stroke: var(--border-strong); stroke-width: 1.5; }
+.react-flow__edge.selected .react-flow__edge-path,
+.react-flow__edge:hover .react-flow__edge-path { stroke: var(--accent); stroke-width: 2; }
+.react-flow__edge.animated .react-flow__edge-path { stroke: var(--accent); }
+.react-flow__controls {
+  background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-ctl);
+  overflow: hidden; box-shadow: var(--shadow-pop); margin: 12px;
+}
+.react-flow__controls-button {
+  background: transparent; border-bottom: 1px solid var(--border); fill: var(--fg-muted); width: 26px; height: 26px;
+}
+.react-flow__controls-button:hover { background: var(--hover); }
+.react-flow__minimap {
+  background: var(--panel-2) !important; border: 1px solid var(--border); border-radius: var(--radius-ctl);
+  margin: 12px;
+}
+.react-flow__node { font-family: var(--font-sans); }
+.react-flow__attribution { display: none; }
+.react-flow__handle-handle-true { top: 38% !important; }
+.react-flow__handle-handle-false { top: 68% !important; }
+
+.react-flow__connection-path { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 4 3; }
+
+/* Simulation indicator — soft, not neon */
+@keyframes node-pulse { 0%,100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 30%, transparent); } 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 10%, transparent); } }
+.node-running { animation: node-pulse 1.4s ease-in-out infinite; }
