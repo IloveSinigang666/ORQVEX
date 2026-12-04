@@ -225,6 +225,7 @@ type nodeRun struct {
 	NodeKey string          `json:"nodeKey"`
 	Status  string          `json:"status"`
 	Attempt int             `json:"attempt"`
+	Error   string          `json:"error"`
 	Output  json.RawMessage `json:"output"`
 }
 

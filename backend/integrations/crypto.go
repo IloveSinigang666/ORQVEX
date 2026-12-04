@@ -1,6 +1,9 @@
 // Vault crypto: AES-256-GCM envelope encryption for stored credentials.
-// The master key comes from SOAR_MASTER_KEY (hex, 32 bytes) or a generated
-// dev keyfile. Secrets are never logged or returned by the API — only masks.
+// The master key comes from the active KeyProvider — the lab default reads
+// SOAR_MASTER_KEY (hex, 32 bytes) or a generated dev keyfile; the desktop
+// service swaps in a DPAPI-protected provider (rule: vault rows decrypt only
+// under the installing user context). Secrets are never logged or returned
+// by the API — only masks.
 package integrations
 
 import (
@@ -13,11 +16,43 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 )
 
-// MasterKey resolves the 32-byte AES key: env var first, then a dev keyfile
+// KeyProvider supplies the 32-byte AES master key. Implementations:
+// lab = FileMasterKey (below); desktop = DPAPI-protected keyfile.
+type KeyProvider interface {
+	MasterKey() ([]byte, error)
+}
+
+var (
+	keyProviderMu sync.RWMutex
+	keyProvider   KeyProvider = FileKeyProvider{}
+)
+
+// SetKeyProvider installs the active provider (call once at service
+// construction, before any Encrypt/Decrypt).
+func SetKeyProvider(p KeyProvider) {
+	keyProviderMu.Lock()
+	defer keyProviderMu.Unlock()
+	if p == nil {
+		return
+	}
+	keyProvider = p
+}
+
+func activeMasterKey() ([]byte, error) {
+	keyProviderMu.RLock()
+	defer keyProviderMu.RUnlock()
+	return keyProvider.MasterKey()
+}
+
+// FileKeyProvider is the lab provider: env var first, then a dev keyfile
 // (created on first use so restarts can still decrypt).
-func MasterKey() ([]byte, error) {
+type FileKeyProvider struct{}
+
+// MasterKey resolves the 32-byte AES key.
+func (FileKeyProvider) MasterKey() ([]byte, error) {
 	if env := os.Getenv("SOAR_MASTER_KEY"); env != "" {
 		key, err := hex.DecodeString(strings.TrimSpace(env))
 		if err != nil || len(key) != 32 {
@@ -43,8 +78,11 @@ func MasterKey() ([]byte, error) {
 	return key, nil
 }
 
+// MasterKey (package-level) keeps the old entry point working for the lab.
+func MasterKey() ([]byte, error) { return activeMasterKey() }
+
 func Encrypt(plaintext string) (ciphertext, nonce []byte, err error) {
-	key, err := MasterKey()
+	key, err := activeMasterKey()
 	if err != nil {
 		return nil, nil, err
 	}
@@ -65,7 +103,7 @@ func Encrypt(plaintext string) (ciphertext, nonce []byte, err error) {
 }
 
 func Decrypt(ciphertext, nonce []byte) (string, error) {
-	key, err := MasterKey()
+	key, err := activeMasterKey()
 	if err != nil {
 		return "", err
 	}

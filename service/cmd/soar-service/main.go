@@ -43,6 +43,7 @@ import (
 	"soar/service/internal/status"
 	"soar/service/internal/store"
 	"soar/service/internal/store/sqlite"
+	"soar/service/internal/vault"
 )
 
 const version = "0.1.0-phase1"
@@ -88,6 +89,14 @@ func run(logLevel slog.Level) int {
 	}
 	dataDir, _ := store.DataDir()
 	log.Info("database ready", "path", dbPath)
+
+	// --- Credential vault: DPAPI-protected masterkey (locked rule 6) -------
+	integrations.SetKeyProvider(vault.NewDPAPIProvider(dataDir))
+	if _, err := integrations.MasterKey(); err != nil {
+		log.Error("vault masterkey", "err", err)
+		return 1
+	}
+	log.Info("vault ready (DPAPI current-user protected)", "dir", dataDir)
 
 	// --- Session manager (auto-session; secret + admin id persist in kv) ---
 	kv := store.NewKV(db)
