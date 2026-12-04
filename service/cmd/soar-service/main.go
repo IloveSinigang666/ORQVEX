@@ -1,8 +1,10 @@
-// soar-service — the SOAR desktop background service (Phase 0 vertical slice).
+// soar-service — the SOAR desktop background service.
 //
 // Boot: logger → SQLite (%ProgramData%\SOAR\SOAR.db, WAL) → session manager
-// → control pipe (\\.\pipe\soar-control, framed JSON HTTP tunnel) →
-// loopback-only ingest listener (127.0.0.1:8080).
+// → SQLite stores + REAL API router (promoted from the lab backend, locked
+// rule 7: same router, same middleware) → control pipe (\\.\pipe\soar-control,
+// framed JSON HTTP tunnel with per-request JWT) → loopback-only ingest
+// listener (127.0.0.1:8080, full router incl. webhook ingestion).
 //
 // Subcommands: run (default) · debug (foreground + debug logs).
 // install|uninstall arrive with Phase 6.
@@ -10,26 +12,41 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
 
-	"soar/service/internal/api"
+	"github.com/google/uuid"
+	"github.com/redis/go-redis/v9"
+
+	"soar/backend/alerts"
+	"soar/backend/api"
+	"soar/backend/auth"
+	"soar/backend/config"
+	"soar/backend/engine"
+	"soar/backend/incidents"
+	"soar/backend/integrations"
+	"soar/backend/nodes"
+	"soar/backend/notify"
+	"soar/backend/playbooks"
+	"soar/backend/seed"
+
 	"soar/service/internal/control"
 	"soar/service/internal/ingest"
 	"soar/service/internal/session"
 	"soar/service/internal/status"
 	"soar/service/internal/store"
+	"soar/service/internal/store/sqlite"
 )
 
-const (
-	version    = "0.1.0-phase0"
-	defaultLog = slog.LevelInfo
-)
+const version = "0.1.0-phase1"
 
 func main() {
 	cmd := "run"
@@ -73,19 +90,85 @@ func run(logLevel slog.Level) int {
 	dataDir, _ := store.DataDir()
 	log.Info("database ready", "path", dbPath)
 
-	// --- Session (auto-session, no login screen) ---------------------------
-	sessions, err := session.New(store.NewKV(db))
+	// --- Session manager (auto-session; secret + admin id persist in kv) ---
+	kv := store.NewKV(db)
+	sessions, err := session.New(kv)
 	if err != nil {
 		log.Error("session manager", "err", err)
 		return 1
 	}
-	log.Info("auto-session ready", "admin", sessions.Admin().Name, "role", sessions.Admin().Role)
 
-	// --- Status ------------------------------------------------------------
-	startedAt := time.Now()
+	// --- Desktop config -----------------------------------------------------
+	cfg := desktopConfig(sessions.Secret(), kv)
+	log.Info("desktop config ready", "environment", cfg.Environment)
+
+	// --- SQLite stores + services (mirrors lab wiring, SQLite impls) --------
+	authStore := sqlite.NewAuthStore(db)
+	authSvc := auth.New(cfg.JWTSecret, authStore)
+	perms := auth.NewPermissions(authStore, log)
+	auditStore := sqlite.NewAuditStore(db)
+	alertsSvc := alerts.NewService(sqlite.NewAlertStore(db), cfg.DedupWindow)
+	incSvc := incidents.NewService(sqlite.NewIncidentStore(db))
+
+	cfgStore := sqlite.NewIntegrationStore(db)
+	vaultStore := sqlite.NewIntegrationStore(db)
+	fw := integrations.NewFramework(cfgStore, vaultStore, log)
+	integrations.RegisterAll(fw)
+	intSvc := integrations.NewService(cfgStore, fw)
+
+	registry := nodes.NewRegistry(&nodes.Deps{
+		Notifications: sqlite.NewNotificationsStore(db),
+		SimActions:    sqlite.NewSimActionsStore(db),
+		Incidents:     seed.NodeIncidents{Svc: incSvc},
+		Alerts:        &alertGetter{alertsSvc},
+		Audit:         seed.NodeAudit{Svc: auditStore},
+		Connectors:    seed.NodeConnectors{FW: fw},
+	})
+
+	eng := engine.NewEngine(sqlite.NewEngineStore(db), registry, auditStore, log, 6)
+	// The desktop queue replaces Redis in Phase 2; a client pointed at the
+	// default loopback keeps the Worker constructible without panics.
+	rdb := redis.NewClient(&redis.Options{Addr: "127.0.0.1:6379"})
+	worker := engine.NewWorker(eng, rdb, log)
+
+	pbSvc := playbooks.NewService(sqlite.NewPlaybookStore(db), registry)
+	notifySvc := notify.NewService(sqlite.NewNotifyStore(db), log)
+	queries := sqlite.NewQueries(db)
+	server := api.NewServer(cfg, log, queries, authSvc, perms, auditStore, alertsSvc, incSvc, pbSvc, registry, eng, worker, intSvc, fw, notifySvc)
+
+	// --- Idempotent bootstrap (integration rows + roles/admin/demo data) ----
+	if err := intSvc.SeedRows(ctx); err != nil {
+		log.Error("seed integrations", "err", err)
+		return 1
+	}
+	ingestSecret, err := kv.GetOrCreate("ingest_secret", func() (string, error) {
+		return "whsec-" + randHex(32), nil
+	})
+	if err != nil {
+		log.Error("ingest secret", "err", err)
+		return 1
+	}
+	res, err := seed.Run(ctx, queries, log, struct {
+		AdminEmail, AdminPassword, IngestSecret string
+	}{cfg.AdminEmail, cfg.AdminPassword, ingestSecret}, registry)
+	if err != nil {
+		log.Error("seed", "err", err)
+		return 1
+	}
+	// Align the auto-session identity with the seeded admin row so claims
+	// match DB rows (assignees, RBAC joins).
+	if cred, err := authStore.SelectUserForLogin(ctx, res.AdminEmail); err == nil {
+		sessions.SetAdmin(session.Identity{ID: cred.ID.String(), Name: cred.Name, Role: cred.Role})
+		log.Info("auto-session bound to seeded admin", "admin", cred.Name)
+	} else {
+		log.Warn("seeded admin lookup failed; keeping generated identity", "err", err)
+	}
+	log.Info("seed ready", "webhook_source", res.WebhookSource)
+
+	// --- Root handler: real router + unauthenticated service status ---------
 	pipeName := control.DefaultPipeName
 	if p := os.Getenv("SOAR_PIPE_NAME"); p != "" {
-		pipeName = p // test/e2e override; production keeps the default
+		pipeName = p // test/e2e override
 	}
 	ingestPort := ingest.DefaultPort
 	if p := os.Getenv("SOAR_INGEST_PORT"); p != "" {
@@ -94,18 +177,20 @@ func run(logLevel slog.Level) int {
 			ingestPort = ingest.DefaultPort
 		}
 	}
+	startedAt := time.Now()
 	statusJSON := func() []byte {
-		return status.Snapshot("SOAR", version, dbPath, dataDir, pipeName, fmt.Sprintf("127.0.0.1:%d", ingestPort), startedAt, true)
+		return status.Snapshot("SOAR", version, dbPath, dataDir, pipeName,
+			fmt.Sprintf("127.0.0.1:%d", ingestPort), startedAt, true)
 	}
-
-	// --- Control pipe (UI transport; never TCP) ----------------------------
-	slice := api.Handler(api.Deps{
-		Session:    sessions,
-		StatusJSON: statusJSON,
-		Log:        log,
+	root := http.NewServeMux()
+	root.HandleFunc("GET /api/v1/service/status", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write(statusJSON())
 	})
-	bridge := &control.Bridge{Handler: slice, IssueToken: sessions.Mint}
+	root.Handle("/", server.Handler())
 
+	// --- Control pipe (UI transport; never TCP) ------------------------------
+	bridge := &control.Bridge{Handler: root, IssueToken: sessions.Mint}
 	pipeLn, err := control.ListenPipe(pipeName)
 	if err != nil {
 		log.Error("control pipe", "err", err)
@@ -115,10 +200,8 @@ func run(logLevel slog.Level) int {
 	pipeSrv.Go(ctx)
 	log.Info("control pipe ready", "pipe", pipeName)
 
-	// --- Ingest listener (loopback only) ------------------------------------
-	ingLn, err := ingest.NewListener(ingestPort, ingest.Handler(func() any {
-		return json.RawMessage(statusJSON())
-	}), log)
+	// --- Ingest listener (loopback only; full router incl. webhooks) --------
+	ingLn, err := ingest.NewListener(ingestPort, root, log)
 	if err != nil {
 		log.Error("ingest listener", "err", err)
 		_ = pipeSrv.Close()
@@ -128,7 +211,7 @@ func run(logLevel slog.Level) int {
 	defer ingCancel()
 	ingLn.Go(ingCtx)
 
-	// --- Wait ---------------------------------------------------------------
+	// --- Wait ----------------------------------------------------------------
 	<-ctx.Done()
 	log.Info("shutting down")
 
@@ -144,6 +227,49 @@ func run(logLevel slog.Level) int {
 	return 0
 }
 
+// desktopConfig builds the lab Config with desktop values (no env file, no
+// CORS — the UI rides the pipe).
+func desktopConfig(jwtSecret string, kv *store.KV) config.Config {
+	return config.Config{
+		Addr:           "127.0.0.1:8080", // unused by listeners; documentation only
+		Environment:    "desktop",
+		DatabaseURL:    "", // SQLite owns storage
+		RedisAddr:      "127.0.0.1:6379",
+		JWTSecret:      jwtSecret,
+		AdminEmail:     "admin@company.com",
+		AdminPassword:  "", // desktop seed keeps the lab default generation
+		IngestSecret:   "", // read from kv by the caller
+		DedupWindow:    15 * time.Minute,
+		CORSOrigins:    nil,
+	}
+}
+
 func newLogger(level slog.Level) *slog.Logger {
 	return slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: level}))
+}
+
+// alertGetter adapts alerts.Service to nodes.AlertService (same as lab).
+type alertGetter struct{ svc *alerts.Service }
+
+func (a *alertGetter) GetMap(ctx context.Context, id uuid.UUID) (map[string]any, error) {
+	dto, err := a.svc.Get(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	b, err := json.Marshal(dto)
+	if err != nil {
+		return nil, err
+	}
+	var m map[string]any
+	if err := json.Unmarshal(b, &m); err != nil {
+		return nil, err
+	}
+	return m, nil
+}
+
+// randHex returns n random bytes hex-encoded (ingest secret generation).
+func randHex(n int) string {
+	b := make([]byte, n)
+	_, _ = rand.Read(b)
+	return hex.EncodeToString(b)
 }

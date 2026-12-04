@@ -41,8 +41,8 @@ func TestOpenAndMigrate(t *testing.T) {
 	if err := db2.QueryRow(`SELECT count(*) FROM schema_migrations`).Scan(&n); err != nil {
 		t.Fatal(err)
 	}
-	if n != 1 {
-		t.Fatalf("want 1 recorded migration, got %d", n)
+	if n != 6 { // 0000_control + 0001..0005
+		t.Fatalf("want 6 recorded migrations, got %d", n)
 	}
 }
 
