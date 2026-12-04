@@ -57,6 +57,23 @@ export function rotateWebhookSource(id: string): Promise<{ name: string; secret:
   return api<{ name: string; secret: string }>(`/api/v1/ingest/sources/${id}/rotate`, { method: 'POST' })
 }
 
+// ---- notifications (OS toast watcher feed) ----
+
+export interface PlatformNotification {
+  id: string
+  title: string
+  body: string
+  kind: string
+  read: boolean
+  createdAt: string
+}
+
+export function fetchNotifications(): Promise<PlatformNotification[]> {
+  return api<PlatformNotification[] | { items: PlatformNotification[] }>('/api/v1/notifications').then((r) =>
+    Array.isArray(r) ? r : (r as { items: PlatformNotification[] }).items,
+  )
+}
+
 // ---- alerts ----
 
 export interface AlertFilter {

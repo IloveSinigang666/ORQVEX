@@ -3,9 +3,10 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useUi } from './stores/ui'
 import { getToken, clearTokens } from './api/client'
-import { fetchMe } from './api/endpoints'
+import { fetchMe, fetchNotifications } from './api/endpoints'
 import { isDesktop } from './api/transport'
 import { useServiceStatus } from './api/hooks'
+import { useToastWatcher } from './lib/toastWatcher'
 import { AppShell } from './components/shell/AppShell'
 import { LoginPage } from './features/login/LoginPage'
 import { RepairScreen } from './features/service/RepairScreen'
@@ -48,6 +49,22 @@ export default function App() {
       if (!session || session.id !== meQuery.data.id) setSession(meQuery.data)
     }
   }, [meQuery.data, session, setSession])
+
+  // OS toasts (desktop): new unread notifications surface while the window
+  // is hidden to the tray or unfocused; approvals always toast.
+  const notifQuery = useQuery({
+    queryKey: ['notifications'],
+    queryFn: fetchNotifications,
+    enabled: desktop && !!session,
+    refetchInterval: 5_000,
+  })
+  useToastWatcher(
+    notifQuery.data?.map((n) => ({
+      id: n.id, title: n.title, body: n.body, kind: n.kind, read: n.read,
+      ts: Date.parse(n.createdAt) || 0,
+    })),
+    desktop && !!session,
+  )
 
   // Desktop: service down → repair screen (auto-retry + auto-start).
   if (desktop && !serviceUp) {
