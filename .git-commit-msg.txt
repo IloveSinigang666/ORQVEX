@@ -1,0 +1,38 @@
+Phase 4: single-machine UI — auto-session, repair screen, live settings, exports
+
+Desktop transformation (web build behavior-unchanged; the web Playwright
+gate stays the definition of done for this phase):
+
+- Auto-session (App.tsx): on desktop the login screen never exists — the
+  service injects the session JWT per pipe request and /me resolves the
+  identity. Service health is polled fresh every second; web keeps the
+  token + login gate verbatim.
+- RepairScreen (new): the service-down view. Fresh 1s probes (never
+  cached — recovery detected <1s), auto-start once on discovery, manual
+  Start button. Rust start_service command: net start SOAR (the Phase 6
+  registered service, DACL-controlled) with fallback to spawning the
+  staged sidecar binary (CREATE_NO_WINDOW, survives the UI window).
+- Tauri shell auto-starts the service at launch (Docker-Desktop model).
+- Settings, single-machine sections: on desktop the multi-tenant
+  Users/Roles mock sections are replaced by Service (live version/pid/
+  pipe/ingest/data-dir from the status probe) and Ingest & webhooks (the
+  REAL ingest URL from the live listener address + webhook sources +
+  secret rotation — machine-verified values, never hand-typed). Web
+  sections unchanged.
+- Sample-data toggle: admin reset endpoint accepts {"includeDemo": bool}
+  (default true = historical behavior, lab gate scripts unaffected);
+  desktop Service section persists the preference and wipes/re-creates
+  the demo dataset accordingly.
+- Exports via native save dialog (rfd): save_text_file command +
+  src/lib/export.ts (exportText / toCsv). Reports download and the new
+  alerts CSV/JSON exports go through the dialog on desktop; web keeps
+  blob downloads at the same call sites.
+
+Web-inertness regression caught by the gate and fixed: WindowControls
+called getCurrentWindow() at module scope, which throws in a plain
+browser and blanks the app (desktop-only modules must never run Tauri
+APIs at import time — now lazy, with the rule documented in-file).
+
+Gates: npm run build OK; cargo check OK; backend build/vet/test OK;
+smoke.mjs — ZERO console/page errors across all routes, drawer, builder,
+simulate and theme checks PASS.

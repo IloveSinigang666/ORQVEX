@@ -1,17 +1,20 @@
 import { useState, type CSSProperties } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, Plus, Save, Copy, RefreshCw, Webhook, ShieldCheck, CircleX, LoaderCircle, Trash2, Send } from 'lucide-react'
+import { Check, Plus, Save, Copy, RefreshCw, Webhook, ShieldCheck, CircleX, LoaderCircle, Trash2, Send, HardDrive } from 'lucide-react'
 import { useUi } from '../../stores/ui'
 import { USERS, PERMISSIONS, ROLE_MATRIX, SCHEDULED_JOBS } from '../../mock/data'
-import { useAudit, useAuditVerify } from '../../api/hooks'
-import { resetData, fetchChannels, createChannel, deleteChannel, setChannelEnabled, testChannel } from '../../api/endpoints'
+import { useAudit, useAuditVerify, useServiceStatus } from '../../api/hooks'
+import { isDesktop } from '../../api/transport'
+import { resetData, fetchChannels, createChannel, deleteChannel, setChannelEnabled, testChannel, fetchWebhookSources, rotateWebhookSource } from '../../api/endpoints'
 import { DataTable, type Column } from '../../components/DataTable'
 import { Avatar, Toggle, Modal, Field, PageHeader, CardTitle, Skeleton, ConfirmDialog } from '../../components/ui'
 import { fmtDateTime, fmtRel, cn } from '../../lib/utils'
 import type { AppUser } from '../../mock/types'
 import type { AuditRow } from '../../api/endpoints'
 
-const SECTIONS = [
+// Multi-tenant sections (users/roles) exist on the web build only — the
+// desktop is single-machine. The Service section is desktop-only.
+const WEB_SECTIONS = [
   { id: 'users', label: 'Users' },
   { id: 'roles', label: 'Roles & permissions' },
   { id: 'audit', label: 'Audit log' },
@@ -19,6 +22,13 @@ const SECTIONS = [
   { id: 'retention', label: 'Data retention' },
   { id: 'workers', label: 'Workers & scheduler' },
   { id: 'api', label: 'API & webhooks' },
+  { id: 'danger', label: 'Danger zone' },
+]
+const DESKTOP_SECTIONS = [
+  { id: 'service', label: 'Service' },
+  { id: 'audit', label: 'Audit log' },
+  { id: 'notifications', label: 'Notifications' },
+  { id: 'ingest', label: 'Ingest & webhooks' },
   { id: 'danger', label: 'Danger zone' },
 ]
 
@@ -33,7 +43,9 @@ const TONE_CHIP: Record<Tone, CSSProperties> = {
 export function SettingsPage() {
   const { toast, session } = useUi()
   const queryClient = useQueryClient()
-  const [section, setSection] = useState('users')
+  const desktop = isDesktop()
+  const sections = desktop ? DESKTOP_SECTIONS : WEB_SECTIONS
+  const [section, setSection] = useState(desktop ? 'service' : 'users')
   const [inviteOpen, setInviteOpen] = useState(false)
   const [resetOpen, setResetOpen] = useState(false)
 
@@ -75,7 +87,7 @@ export function SettingsPage() {
       <div className="flex items-start gap-5">
         {/* Section nav */}
         <nav className="w-48 shrink-0 py-1" aria-label="Settings sections">
-          {SECTIONS.map((s) => (
+          {sections.map((s) => (
             <button key={s.id} onClick={() => setSection(s.id)} aria-pressed={section === s.id}
               className={cn('block w-full text-left px-2.5 py-1.5 rounded-md text-[13px] font-medium mb-0.5 cursor-pointer transition-colors',
                 section === s.id ? 'bg-accent-soft text-accent' : 'text-fg-muted hover:text-fg hover:bg-panel-2')}>
@@ -203,6 +215,10 @@ export function SettingsPage() {
             </div>
           )}
 
+          {section === 'service' && <ServiceSection />}
+
+          {section === 'ingest' && <IngestSection />}
+
           {section === 'api' && (
             <div className="card p-4">
               <CardTitle title="API & webhooks" sub="Ingestion endpoints require HMAC-SHA256 signatures. Rotate the shared secret below — old signatures are honored for a 15-minute grace window." />
@@ -271,6 +287,140 @@ export function SettingsPage() {
             <button type="submit" className="btn btn-primary">Send invite</button></div>
         </form>
       </Modal>
+    </div>
+  )
+}
+
+// Desktop: live service identity, probed fresh (machine-verified values,
+// never hand-typed). Includes the sample-data toggle: the preference lives
+// in localStorage; flipping it clears (or re-creates) the demo dataset via
+// the admin reset endpoint's includeDemo flag.
+function ServiceSection() {
+  const { toast } = useUi()
+  const qc = useQueryClient()
+  const { data: status, isLoading } = useServiceStatus()
+  const s = status?.status
+
+  const [sampleData, setSampleData] = useState(() => localStorage.getItem('soar-sample-data') !== 'off')
+  const sampleMut = useMutation({
+    mutationFn: (includeDemo: boolean) => resetData(includeDemo),
+    onSuccess: (_res, includeDemo) => {
+      localStorage.setItem('soar-sample-data', includeDemo ? 'on' : 'off')
+      setSampleData(includeDemo)
+      toast(includeDemo ? 'Sample data restored' : 'Sample data cleared — clean install state')
+      void qc.invalidateQueries()
+    },
+    onError: () => toast('reset failed — check the service log', 'error'),
+  })
+
+  return (
+    <div className="space-y-3">
+      <div className="card p-4">
+        <CardTitle title="Background service" sub="The SOAR service runs on this machine and owns the local database. The dashboard talks to it over a private named pipe — no network listener for the UI." />
+        {isLoading || !s ? (
+          <Skeleton className="h-24 w-full" />
+        ) : (
+          <div className="divide-y divide-border">
+            {[
+              ['Version', s.version ?? '—'],
+              ['Process ID', String(s.pid ?? '—')],
+              ['Started', s.startedAt ? fmtDateTime(Date.parse(s.startedAt)) : '—'],
+              ['Pipe', s.pipeName ?? '—'],
+              ['Ingest listener', s.ingestAddr ? `http://${s.ingestAddr} (loopback only)` : '—'],
+            ].map(([label, value]) => (
+              <div key={label} className="flex items-center gap-4 py-2.5">
+                <div className="text-[12.5px] text-fg-muted w-40 shrink-0">{label}</div>
+                <div className="text-[12.5px] id-mono truncate">{value}</div>
+              </div>
+            ))}
+            <div className="flex items-center gap-4 py-2.5">
+              <div className="text-[12.5px] text-fg-muted w-40 shrink-0 flex items-center gap-1.5"><HardDrive size={12} /> Data directory</div>
+              <div className="text-[12px] id-mono truncate" title={s.dbPath}>{s.dbPath ?? '—'}</div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="card p-4">
+        <CardTitle title="Sample data" sub="The first boot seeds a demo dataset (alerts, a case, playbooks) so the console is explorable immediately." />
+        <div className="flex items-center gap-4 py-2">
+          <div className="flex-1">
+            <div className="text-[13px] font-medium">Include sample data</div>
+            <div className="text-[11.5px] text-fg-subtle leading-4 mt-0.5">
+              {sampleData
+                ? 'Demo alerts and the demo case are present. Turn off to wipe them and run on a clean dataset.'
+                : 'Clean dataset. Turn on to re-create the demo alerts and case.'}
+            </div>
+          </div>
+          <Toggle checked={sampleData} disabled={sampleMut.isPending}
+            onChange={(v) => sampleMut.mutate(v)} />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// Desktop: the REAL ingest surface, prefilled from live data (quality rule:
+// machine-verified values are never hand-typed).
+function IngestSection() {
+  const { toast } = useUi()
+  const qc = useQueryClient()
+  const { data: status } = useServiceStatus()
+  const { data: sources, isLoading } = useQuery({
+    queryKey: ['webhook-sources'],
+    queryFn: fetchWebhookSources,
+  })
+  const rotateMut = useMutation({
+    mutationFn: rotateWebhookSource,
+    onSuccess: (res) => {
+      toast(`Secret rotated for ${res.name} — update the sender's HMAC config`)
+      void qc.invalidateQueries({ queryKey: ['webhook-sources'] })
+    },
+    onError: (e) => toast(e instanceof Error ? e.message : 'rotate failed', 'error'),
+  })
+
+  const base = status?.status?.ingestAddr ? `http://${status.status.ingestAddr}` : 'http://127.0.0.1:8080'
+  const list = sources ?? []
+
+  return (
+    <div className="space-y-3">
+      <div className="card p-4">
+        <CardTitle title="Alert ingestion" sub="EDRs and other tools PUSH signed alerts here. The listener is bound to 127.0.0.1 only — never reachable from the network." />
+        {isLoading ? (
+          <Skeleton className="h-20 w-full" />
+        ) : (
+          <div className="space-y-3">
+            {list.map((src) => (
+              <div key={src.id} className="rounded-lg border border-border p-3 space-y-2">
+                <div className="flex items-center gap-2">
+                  <span className="chip capitalize" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}>{src.name}</span>
+                  <span className="text-[11px] text-fg-subtle">HMAC secret: <span className="id-mono">whsec-••••{src.secret.slice(-4)}</span></span>
+                  <div className="flex-1" />
+                  <button className="btn btn-xs btn-secondary" disabled={rotateMut.isPending}
+                    onClick={() => rotateMut.mutate(src.id)}>
+                    <RefreshCw size={12} /> Rotate secret
+                  </button>
+                </div>
+                <div className="flex gap-2">
+                  <input className="input id-mono" readOnly
+                    value={`POST ${base}/api/v1/ingest/webhook/${src.name}`}
+                    onFocus={(e) => e.target.select()} />
+                  <button className="btn btn-secondary shrink-0 btn-icon" aria-label="Copy ingest URL"
+                    onClick={() => { void navigator.clipboard.writeText(`${base}/api/v1/ingest/webhook/${src.name}`); toast('Ingest URL copied', 'info') }}>
+                    <Copy size={14} />
+                  </button>
+                </div>
+              </div>
+            ))}
+            {list.length === 0 && <p className="text-[12px] text-fg-subtle">No webhook sources yet.</p>}
+            <div className="rounded-md border border-border bg-panel-2 p-3 id-mono leading-5 text-fg-muted">
+              <div className="text-fg-subtle mb-1 flex items-center gap-1.5"><Webhook size={12} /> accepted signatures</div>
+              <div>X-Aegis-Signature: hex(HMAC-SHA256(secret, body)) — the EDR's scheme</div>
+              <div>X-SOAR-Signature: t=&lt;unix&gt;,v1=hex(HMAC-SHA256(secret, t + "." + body))</div>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   )
 }

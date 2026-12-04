@@ -2,7 +2,8 @@ import { useState, type ReactNode } from 'react'
 import { FileText, Download, Play, Clock, ShieldCheck, Activity, History } from 'lucide-react'
 import { useUi } from '../../stores/ui'
 import { fetchReport } from '../../api/endpoints'
-import { fmtDateTime, download } from '../../lib/utils'
+import { fmtDateTime } from '../../lib/utils'
+import { exportText } from '../../lib/export'
 import { PageHeader, CardTitle, Skeleton } from '../../components/ui'
 
 interface ReportItem { id: string; type: string; title: string; ts: number; sizeKb: number }
@@ -31,7 +32,8 @@ export function ReportsPage() {
       setItems((l) => [item, ...l])
       setPreview({ type, title, md })
       toast(`${title} generated from live data (${item.sizeKb} KB)`)
-      download(`${type}-report.md`, md, 'text/markdown')
+      const saved = await exportText(`${type}-report.md`, md, 'text/markdown')
+      if (saved) toast(`Saved to ${saved}`)
     } catch (err) {
       toast(err instanceof Error ? err.message : 'report generation failed', 'error')
     } finally {
@@ -71,7 +73,7 @@ export function ReportsPage() {
             sub="Rendered from the generated Markdown — download for the canonical file."
             right={
               <button className="btn btn-xs btn-secondary" disabled={!preview}
-                onClick={() => { if (preview) { download(`${preview.type}-report.md`, preview.md, 'text/markdown'); toast('Report re-downloaded') } }}>
+                onClick={async () => { if (preview) { const saved = await exportText(`${preview.type}-report.md`, preview.md, 'text/markdown'); if (saved) toast(`Saved to ${saved}`) } }}>
                 <Download size={12} /> Download .md
               </button>
             }
@@ -108,8 +110,8 @@ export function ReportsPage() {
                 <td className="td text-right">
                   <button className="btn btn-xs btn-secondary" onClick={async () => {
                     const md = await fetchReport(r.type)
-                    download(`${r.id}.md`, md, 'text/markdown')
-                    toast('Report re-downloaded')
+                    const saved = await exportText(`${r.id}.md`, md, 'text/markdown')
+                    if (saved) toast(`Saved to ${saved}`)
                   }}>
                     <History size={12} /> Fetch
                   </button>

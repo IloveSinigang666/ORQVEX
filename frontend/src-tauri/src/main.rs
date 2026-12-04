@@ -8,6 +8,7 @@
 
 use std::fs::{File, OpenOptions};
 use std::io::{Read, Write};
+use std::os::windows::process::CommandExt;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::thread;
 use std::time::Duration;
@@ -175,7 +176,92 @@ fn main() {
                 let _ = window.set_focus();
             }
         }))
-        .invoke_handler(tauri::generate_handler![pipe_call, service_status])
+        .invoke_handler(tauri::generate_handler![pipe_call, service_status, start_service, save_text_file])
+        .setup(|_app| {
+            // Auto-start the background service (Docker-Desktop model). The
+            // repair screen offers the same action when it dies later.
+            std::thread::spawn(|| {
+                let _ = start_service_impl();
+            });
+            Ok(())
+        })
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
+}
+
+/// Locate the staged service binary: next to the UI executable when
+/// installed, or the Tauri binaries folder in dev builds.
+fn service_binary_path() -> Option<std::path::PathBuf> {
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            let p = dir.join("soar-service.exe");
+            if p.exists() {
+                return Some(p);
+            }
+        }
+    }
+    let dev = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("binaries/soar-service.exe");
+    if dev.exists() {
+        return Some(dev);
+    }
+    None
+}
+
+#[tauri::command]
+fn start_service() -> Result<String, String> {
+    start_service_impl()
+}
+
+/// Native save dialog, then write the contents. Returns the chosen path so
+/// the UI can toast it. Exports (CSV / markdown reports) go through here on
+/// desktop instead of browser blob downloads.
+#[tauri::command]
+fn save_text_file(file_name: String, contents: String) -> Result<String, String> {
+    let Some(path) = rfd::FileDialog::new()
+        .set_file_name(&file_name)
+        .save_file()
+    else {
+        return Err("save cancelled".into());
+    };
+    std::fs::write(&path, contents.as_bytes())
+        .map_err(|err| format!("failed to write {}: {err}", path.display()))?;
+    Ok(path.display().to_string())
+}
+
+/// Start the background service: `net start SOAR` when the Windows service
+/// exists (Phase 6 registers it with a DACL), otherwise spawn the staged
+/// binary. Returns a human-readable outcome either way — the UI's repair
+/// screen polls `service_status` for the real health, never this result.
+fn start_service_impl() -> Result<String, String> {
+    // 1. Registered Windows service (created by the Phase 6 installer).
+    let net = std::process::Command::new("net")
+        .args(["start", "SOAR"])
+        .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
+        .output();
+    if let Ok(out) = net {
+        let stdout = String::from_utf8_lossy(&out.stdout).to_string();
+        let already = stdout.contains("already been started");
+        if out.status.success() || already {
+            return Ok(if already {
+                "service already running".into()
+            } else {
+                "started Windows service".into()
+            });
+        }
+        // Fall through to the staged binary when no such service exists.
+    }
+
+    // 2. Staged sidecar binary.
+    let Some(path) = service_binary_path() else {
+        return Err("service binary not found (neither installed nor staged)".into());
+    };
+    let child = std::process::Command::new(&path)
+        .arg("run")
+        .creation_flags(0x0800_0000) // CREATE_NO_WINDOW: detached background service
+        .spawn()
+        .map_err(|err| format!("failed to spawn {}: {err}", path.display()))?;
+    // Intentionally not joined or killed: the service is a background
+    // process that outlives the UI window.
+    std::mem::forget(child);
+    Ok(format!("spawned {}", path.display()))
 }

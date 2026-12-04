@@ -9,6 +9,7 @@
 package api
 
 import (
+	"encoding/json"
 	"net/http"
 	"strings"
 
@@ -24,6 +25,19 @@ var resetTables = []string{
 
 func (s *Server) handleResetData(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
+
+	// Optional body {"includeDemo": bool} — default true preserves the
+	// historical behavior (demo dataset re-created after the wipe). The
+	// desktop sample-data toggle sends false for a clean install state.
+	includeDemo := true
+	var body struct {
+		IncludeDemo *bool `json:"includeDemo"`
+	}
+	if r.Body != nil {
+		if err := json.NewDecoder(r.Body).Decode(&body); err == nil && body.IncludeDemo != nil {
+			includeDemo = *body.IncludeDemo
+		}
+	}
 
 	var totalBefore int64
 	for _, t := range resetTables {
@@ -43,12 +57,16 @@ func (s *Server) handleResetData(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Re-seed: empty alert/incident sections are re-populated; users,
-	// webhook sources, playbooks and integrations are untouched.
-	_, reseedErr := seed.Run(ctx, s.q, s.log, struct {
-		AdminEmail, AdminPassword, IngestSecret string
-	}{s.cfg.AdminEmail, s.cfg.AdminPassword, s.cfg.IngestSecret}, s.registry)
-	if reseedErr != nil {
-		s.log.Error("re-seed after reset", "err", reseedErr)
+	// webhook sources, playbooks and integrations are untouched. Skipped
+	// when the caller asked for a clean (no sample data) state.
+	var reseedErr error
+	if includeDemo {
+		_, reseedErr = seed.Run(ctx, s.q, s.log, struct {
+			AdminEmail, AdminPassword, IngestSecret string
+		}{s.cfg.AdminEmail, s.cfg.AdminPassword, s.cfg.IngestSecret}, s.registry)
+		if reseedErr != nil {
+			s.log.Error("re-seed after reset", "err", reseedErr)
+		}
 	}
 
 	// Inserted after the truncate: the audit hash chain restarts with this
@@ -58,12 +76,12 @@ func (s *Server) handleResetData(w http.ResponseWriter, r *http.Request) {
 		"activity data cleared ("+strings.Join(resetTables, ", ")+")", clientIP(r))
 
 	alertsNow, _ := s.q.CountTable(ctx, "alerts")
-	s.log.Info("activity data reset", "rows_before", totalBefore, "reseeded", reseedErr == nil, "alerts_now", alertsNow)
+	s.log.Info("activity data reset", "rows_before", totalBefore, "reseeded", includeDemo && reseedErr == nil, "alerts_now", alertsNow)
 
 	writeJSON(w, http.StatusOK, map[string]any{
 		"ok":          true,
 		"rowsCleared": totalBefore,
-		"reseeded":    reseedErr == nil,
+		"reseeded":    includeDemo && reseedErr == nil,
 		"alertsNow":   alertsNow,
 	})
 }

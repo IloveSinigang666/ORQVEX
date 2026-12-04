@@ -37,6 +37,26 @@ export async function fetchUsers(): Promise<Array<{ id: string; name: string; em
   return res.items
 }
 
+// ---- webhook sources (ingest) ----
+
+export interface WebhookSource {
+  id: string
+  name: string
+  secret: string
+  enabled: boolean
+  createdAt: string
+}
+
+export function fetchWebhookSources(): Promise<WebhookSource[]> {
+  return api<WebhookSource[] | { items: WebhookSource[] }>('/api/v1/ingest/sources').then((r) =>
+    Array.isArray(r) ? r : (r as { items: WebhookSource[] }).items,
+  )
+}
+
+export function rotateWebhookSource(id: string): Promise<{ name: string; secret: string }> {
+  return api<{ name: string; secret: string }>(`/api/v1/ingest/sources/${id}/rotate`, { method: 'POST' })
+}
+
 // ---- alerts ----
 
 export interface AlertFilter {
@@ -449,9 +469,9 @@ export async function rotateCredential(id: string): Promise<{ masked: string }> 
 // executions, approvals, notifications, audit, connector calls and sessions;
 // keeps users, integrations, vault credentials, webhook sources and playbooks;
 // the backend re-seeds the demo dataset in the same request.
-export async function resetData(): Promise<{ ok: boolean; rowsCleared: number; reseeded: boolean; alertsNow: number }> {
+export async function resetData(includeDemo = true): Promise<{ ok: boolean; rowsCleared: number; reseeded: boolean; alertsNow: number }> {
   return api<{ ok: boolean; rowsCleared: number; reseeded: boolean; alertsNow: number }>(
-    '/api/v1/admin/reset-data', { method: 'POST', body: {} })
+    '/api/v1/admin/reset-data', { method: 'POST', body: { includeDemo } })
 }
 
 // ---- notification channels (Discord / Slack / generic outbound fanout) ----
