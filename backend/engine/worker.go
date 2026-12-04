@@ -81,18 +81,9 @@ func isBusyGroupErr(err error) bool {
 }
 
 func (w *Worker) requeueRecovered(ctx context.Context) {
-	rows, err := w.engine.pool.Query(ctx, `
-		SELECT id FROM executions WHERE status = 'queued' ORDER BY created_at ASC LIMIT 100`)
+	ids, err := w.engine.store.ListQueuedExecutions(ctx)
 	if err != nil {
 		return
-	}
-	defer rows.Close()
-	var ids []uuid.UUID
-	for rows.Next() {
-		var id uuid.UUID
-		if err := rows.Scan(&id); err == nil {
-			ids = append(ids, id)
-		}
 	}
 	for _, id := range ids {
 		w.Enqueue(ctx, id)
@@ -164,34 +155,17 @@ func (w *Worker) runScheduler(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-t.C:
-			rows, err := w.engine.pool.Query(ctx, `
-				SELECT j.id, j.name, j.playbook_id, j.cron FROM scheduled_jobs j
-				WHERE j.enabled
-				  AND (j.last_run_at IS NULL OR j.last_run_at < now() - interval '1 minute')`)
+			jobs, err := w.engine.store.ListDueScheduledJobs(ctx)
 			if err != nil {
 				w.log.Error("scheduler query", "err", err)
 				continue
 			}
-			type jobRow struct {
-				id         uuid.UUID
-				name       string
-				playbookID uuid.UUID
-				cronExpr   string
-			}
-			var jobs []jobRow
-			for rows.Next() {
-				var j jobRow
-				if err := rows.Scan(&j.id, &j.name, &j.playbookID, &j.cronExpr); err == nil {
-					jobs = append(jobs, j)
-				}
-			}
-			rows.Close()
 
 			now := time.Now().UTC().Truncate(time.Minute)
 			for _, j := range jobs {
-				sched, err := parser.Parse(j.cronExpr)
+				sched, err := parser.Parse(j.Cron)
 				if err != nil {
-					w.log.Error("bad cron", "job", j.name, "cron", j.cronExpr, "err", err)
+					w.log.Error("bad cron", "job", j.Name, "cron", j.Cron, "err", err)
 					continue
 				}
 				next := sched.Next(now.Add(-time.Minute))
@@ -199,24 +173,17 @@ func (w *Worker) runScheduler(ctx context.Context) {
 					continue // not due this minute
 				}
 				// Claim the job row so multiple workers don't double-fire.
-				tag, err := w.engine.pool.Exec(ctx, `
-					UPDATE scheduled_jobs SET last_run_at = now(), last_status = 'queued'
-					WHERE id = $1 AND (last_run_at IS NULL OR last_run_at < now() - interval '1 minute')`, j.id)
-				if err != nil || tag.RowsAffected() == 0 {
+				claimed, err := w.engine.store.ClaimScheduledJob(ctx, j.ID)
+				if err != nil || !claimed {
 					continue
 				}
 				// Latest enabled version.
-				var versionID uuid.UUID
-				err = w.engine.pool.QueryRow(ctx, `
-					SELECT pv.id FROM playbook_versions pv
-					JOIN playbooks p ON p.id = pv.playbook_id
-					WHERE pv.playbook_id = $1 AND p.enabled
-					ORDER BY pv.version DESC LIMIT 1`, j.playbookID).Scan(&versionID)
+				versionID, err := w.engine.store.LatestEnabledVersion(ctx, j.PlaybookID)
 				if err != nil {
-					_, _ = w.engine.pool.Exec(ctx, `UPDATE scheduled_jobs SET last_status = 'failed: no enabled version' WHERE id = $1`, j.id)
+					_ = w.engine.store.MarkScheduledJobFailed(ctx, j.ID)
 					continue
 				}
-				execID, err := w.engine.CreateExecution(ctx, j.playbookID, versionID, "schedule", j.name, nil, map[string]any{})
+				execID, err := w.engine.CreateExecution(ctx, j.PlaybookID, versionID, "schedule", j.Name, nil, map[string]any{})
 				if err != nil {
 					w.log.Error("schedule create execution", "err", err)
 					continue
@@ -225,7 +192,7 @@ func (w *Worker) runScheduler(ctx context.Context) {
 					w.log.Error("schedule enqueue", "err", err)
 					continue
 				}
-				w.log.Info("scheduled job fired", "job", j.name, "exec", execID)
+				w.log.Info("scheduled job fired", "job", j.Name, "exec", execID)
 			}
 		}
 	}

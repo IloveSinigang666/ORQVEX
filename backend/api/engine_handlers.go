@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 
 	"soar/backend/engine"
 	"soar/backend/playbooks"
@@ -257,27 +256,12 @@ func (s *Server) handleListExecutions(w http.ResponseWriter, r *http.Request) {
 	status := qp.Get("status")
 	playbook := qp.Get("playbookId")
 
-	rows, err := s.pool.Query(r.Context(), `
-		SELECT e.id, e.playbook_id, p.name, e.version_id, pv.version, e.trigger, e.trigger_ref,
-			e.status, e.started_at, e.ended_at, e.duration_ms, e.error,
-			(SELECT count(*) FROM node_executions ne WHERE ne.execution_id = e.id) AS nodes_total,
-			(SELECT count(*) FROM node_executions ne WHERE ne.execution_id = e.id AND ne.status = 'succeeded'),
-			(SELECT count(*) FROM node_executions ne WHERE ne.execution_id = e.id AND ne.status IN ('failed','timed_out')),
-			count(*) OVER()
-		FROM executions e
-		JOIN playbooks p ON p.id = e.playbook_id
-		JOIN playbook_versions pv ON pv.id = e.version_id
-		WHERE ($1 = '' OR e.status = $1)
-		  AND ($2::uuid IS NULL OR e.playbook_id = $2)
-		ORDER BY e.created_at DESC
-		LIMIT $3 OFFSET $4`,
-		status, uuidOrNull(playbook), limit, offset)
+	rows, total, err := s.q.ListExecutions(r.Context(), status, uuidOrNull(playbook), limit, offset)
 	if err != nil {
 		s.log.Error("list executions", "err", err)
 		errorJSON(w, http.StatusInternalServerError, "query failed")
 		return
 	}
-	defer rows.Close()
 
 	type execRow struct {
 		ID          string     `json:"id"`
@@ -294,21 +278,15 @@ func (s *Server) handleListExecutions(w http.ResponseWriter, r *http.Request) {
 		NodesTotal  int        `json:"nodesTotal"`
 		NodesOK     int        `json:"nodesSucceeded"`
 		NodesFailed int        `json:"nodesFailed"`
-		Total       int        `json:"-"`
 	}
 	items := []execRow{}
-	total := 0
-	for rows.Next() {
-		var e execRow
-		var versionID string // selected but not surfaced
-		if err := rows.Scan(&e.ID, &e.PlaybookID, &e.Playbook, &versionID, &e.Version, &e.Trigger, &e.TriggerRef,
-			&e.Status, &e.StartedAt, &e.EndedAt, &e.DurationMs, &e.Error,
-			&e.NodesTotal, &e.NodesOK, &e.NodesFailed, &e.Total); err != nil {
-			s.log.Error("scan execution", "err", err)
-			continue
-		}
-		total = e.Total
-		items = append(items, e)
+	for _, e := range rows {
+		items = append(items, execRow{
+			ID: e.ID, PlaybookID: e.PlaybookID, Playbook: e.Playbook, Version: e.Version,
+			Trigger: e.Trigger, TriggerRef: e.TriggerRef, Status: e.Status,
+			StartedAt: e.StartedAt, EndedAt: e.EndedAt, DurationMs: e.DurationMs, Error: e.Error,
+			NodesTotal: e.NodesTotal, NodesOK: e.NodesOK, NodesFailed: e.NodesFailed,
+		})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"items": items, "total": total})
 }
@@ -319,28 +297,8 @@ func (s *Server) handleGetExecution(w http.ResponseWriter, r *http.Request) {
 		errorJSON(w, http.StatusBadRequest, "invalid execution id")
 		return
 	}
-	var (
-		execID, playbookID, versionID uuid.UUID
-		playbook                      string
-		version                       int
-		trigger                       string
-		triggerRef                    *string
-		status                        string
-		startedAt, endedAt            *time.Time
-		durationMs                    *int
-		execError                     *string
-		alertID                       *uuid.UUID
-	)
-	err = s.pool.QueryRow(r.Context(), `
-		SELECT e.id, e.playbook_id, p.name, e.version_id, pv.version, e.trigger, e.trigger_ref,
-			e.status, e.started_at, e.ended_at, e.duration_ms, e.error, e.alert_id
-		FROM executions e
-		JOIN playbooks p ON p.id = e.playbook_id
-		JOIN playbook_versions pv ON pv.id = e.version_id
-		WHERE e.id = $1`, id).
-		Scan(&execID, &playbookID, &playbook, &versionID, &version, &trigger, &triggerRef,
-			&status, &startedAt, &endedAt, &durationMs, &execError, &alertID)
-	if errors.Is(err, pgx.ErrNoRows) {
+	detail, err := s.q.GetExecution(r.Context(), id)
+	if errors.Is(err, ErrNotFound) {
 		errorJSON(w, http.StatusNotFound, "execution not found")
 		return
 	}
@@ -365,37 +323,29 @@ func (s *Server) handleGetExecution(w http.ResponseWriter, r *http.Request) {
 		DurationMs *int            `json:"durationMs"`
 		Logs       json.RawMessage `json:"logs"`
 	}
-	nrows, err := s.pool.Query(r.Context(), `
-		SELECT id, node_key, node_type, label, attempt, status, COALESCE(input,'{}'::jsonb),
-			COALESCE(output,'{}'::jsonb), error, started_at, ended_at, duration_ms, logs
-		FROM node_executions
-		WHERE execution_id = $1
-		ORDER BY COALESCE(started_at, ended_at, now()), node_key, attempt`, id)
+	nrows, err := s.q.ListExecutionNodes(r.Context(), id)
 	if err != nil {
 		s.log.Error("node executions query", "err", err)
 		errorJSON(w, http.StatusInternalServerError, "query failed")
 		return
 	}
-	defer nrows.Close()
 	nodesOut := []nodeRow{}
-	for nrows.Next() {
-		var n nodeRow
-		if err := nrows.Scan(&n.ID, &n.NodeKey, &n.NodeType, &n.Label, &n.Attempt, &n.Status,
-			&n.Input, &n.Output, &n.Error, &n.StartedAt, &n.EndedAt, &n.DurationMs, &n.Logs); err != nil {
-			s.log.Error("scan node execution", "err", err)
-			continue
-		}
-		nodesOut = append(nodesOut, n)
+	for _, n := range nrows {
+		nodesOut = append(nodesOut, nodeRow{
+			ID: n.ID, NodeKey: n.NodeKey, NodeType: n.NodeType, Label: n.Label, Attempt: n.Attempt,
+			Status: n.Status, Input: n.Input, Output: n.Output, Error: n.Error,
+			StartedAt: n.StartedAt, EndedAt: n.EndedAt, DurationMs: n.DurationMs, Logs: n.Logs,
+		})
 	}
 	var alertRef *string
-	if alertID != nil {
-		s := alertID.String()
+	if detail.AlertID != nil {
+		s := detail.AlertID.String()
 		alertRef = &s
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"id": execID.String(), "playbookId": playbookID.String(), "playbookName": playbook,
-		"version": version, "trigger": trigger, "triggerRef": triggerRef, "status": status,
-		"startedAt": startedAt, "endedAt": endedAt, "durationMs": durationMs, "error": execError,
+		"id": detail.ID.String(), "playbookId": detail.PlaybookID.String(), "playbookName": detail.Playbook,
+		"version": detail.Version, "trigger": detail.Trigger, "triggerRef": detail.TriggerRef, "status": detail.Status,
+		"startedAt": detail.StartedAt, "endedAt": detail.EndedAt, "durationMs": detail.DurationMs, "error": detail.Error,
 		"alertId": alertRef, "nodeRuns": nodesOut,
 	})
 }
@@ -406,19 +356,15 @@ func (s *Server) handleCancelExecution(w http.ResponseWriter, r *http.Request) {
 		errorJSON(w, http.StatusBadRequest, "invalid execution id")
 		return
 	}
-	tag, err := s.pool.Exec(r.Context(), `
-		UPDATE executions SET status = 'cancelled', ended_at = now(), error = 'cancelled by user'
-		WHERE id = $1 AND status IN ('queued','running','waiting_approval')`, id)
+	affected, err := s.q.CancelExecution(r.Context(), id)
 	if err != nil {
 		s.log.Error("cancel execution", "err", err)
 		errorJSON(w, http.StatusInternalServerError, "cancel failed")
 		return
 	}
-	if tag.RowsAffected() == 0 {
+	if affected == 0 {
 		// Mark terminal nodes cancelled too (worker checks DB between nodes).
-		_, _ = s.pool.Exec(r.Context(), `
-			UPDATE node_executions SET status = 'cancelled', ended_at = now()
-			WHERE execution_id = $1 AND status IN ('pending','running')`, id)
+		_ = s.q.CancelExecutionNodes(r.Context(), id)
 		writeJSON(w, http.StatusOK, map[string]string{"status": "already-terminal"})
 	}
 	claims, _ := authFromContext(r)
@@ -433,27 +379,14 @@ func (s *Server) handleRetryExecution(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Reset failed nodes to pending (attempt+1) and requeue.
-	tag, err := s.pool.Exec(r.Context(), `
-		WITH max_attempts AS (
-			SELECT node_key, max(attempt) AS ma FROM node_executions
-			WHERE execution_id = $1 GROUP BY node_key
-		)
-		INSERT INTO node_executions (execution_id, node_key, node_type, label, attempt, status, input)
-		SELECT ne.execution_id, ne.node_key, ne.node_type, ne.label, ma.ma + 1, 'pending', ne.input
-		FROM node_executions ne
-		JOIN max_attempts ma ON ma.node_key = ne.node_key
-		WHERE ne.execution_id = $1 AND ne.attempt = ma.ma AND ne.status = 'failed'
-		ON CONFLICT DO NOTHING`, id)
+	requeuedCount, err := s.q.RetryExecutionPrep(r.Context(), id)
 	if err != nil {
 		s.log.Error("retry prep", "err", err)
 		errorJSON(w, http.StatusInternalServerError, "retry failed")
 		return
 	}
-	requeued := tag.RowsAffected() > 0
-	_, err = s.pool.Exec(r.Context(), `
-		UPDATE executions SET status = 'queued', ended_at = NULL, error = NULL
-		WHERE id = $1 AND status IN ('failed','cancelled')`, id)
-	if err != nil {
+	requeued := requeuedCount > 0
+	if err := s.q.RetryExecutionRequeue(r.Context(), id); err != nil {
 		s.log.Error("retry requeue", "err", err)
 		errorJSON(w, http.StatusInternalServerError, "retry failed")
 		return
@@ -471,18 +404,12 @@ func (s *Server) handleRetryExecution(w http.ResponseWriter, r *http.Request) {
 // ---- notifications ----
 
 func (s *Server) handleListNotifications(w http.ResponseWriter, r *http.Request) {
-	rows, err := s.pool.Query(r.Context(), `
-		SELECT id, title, body, kind, read, created_at
-		FROM notifications
-		WHERE user_id = $1 OR role_target = $2 OR user_id IS NULL
-		ORDER BY created_at DESC LIMIT 30`,
-		actorUUIDOrNil(r), actorRole(r))
+	rows, err := s.q.ListNotifications(r.Context(), actorUUIDOrNil(r), actorRole(r))
 	if err != nil {
 		s.log.Error("list notifications", "err", err)
 		errorJSON(w, http.StatusInternalServerError, "query failed")
 		return
 	}
-	defer rows.Close()
 	type ntf struct {
 		ID        string    `json:"id"`
 		Title     string    `json:"title"`
@@ -492,11 +419,10 @@ func (s *Server) handleListNotifications(w http.ResponseWriter, r *http.Request)
 		CreatedAt time.Time `json:"ts"`
 	}
 	items := []ntf{}
-	for rows.Next() {
-		var n ntf
-		if err := rows.Scan(&n.ID, &n.Title, &n.Body, &n.Kind, &n.Read, &n.CreatedAt); err == nil {
-			items = append(items, n)
-		}
+	for _, n := range rows {
+		items = append(items, ntf{
+			ID: n.ID, Title: n.Title, Body: n.Body, Kind: n.Kind, Read: n.Read, CreatedAt: n.CreatedAt,
+		})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"items": items})
 }
@@ -504,16 +430,12 @@ func (s *Server) handleListNotifications(w http.ResponseWriter, r *http.Request)
 // ---- scheduled jobs ----
 
 func (s *Server) handleListJobs(w http.ResponseWriter, r *http.Request) {
-	rows, err := s.pool.Query(r.Context(), `
-		SELECT j.id, j.name, j.playbook_id, p.name, j.cron, j.enabled, j.last_run_at, j.last_status
-		FROM scheduled_jobs j JOIN playbooks p ON p.id = j.playbook_id
-		ORDER BY j.name`)
+	rows, err := s.q.ListJobs(r.Context())
 	if err != nil {
 		s.log.Error("list jobs", "err", err)
 		errorJSON(w, http.StatusInternalServerError, "query failed")
 		return
 	}
-	defer rows.Close()
 	type jobRow struct {
 		ID         string     `json:"id"`
 		Name       string     `json:"name"`
@@ -525,11 +447,11 @@ func (s *Server) handleListJobs(w http.ResponseWriter, r *http.Request) {
 		LastStatus *string    `json:"lastStatus"`
 	}
 	items := []jobRow{}
-	for rows.Next() {
-		var j jobRow
-		if err := rows.Scan(&j.ID, &j.Name, &j.PlaybookID, &j.Playbook, &j.Cron, &j.Enabled, &j.LastRun, &j.LastStatus); err == nil {
-			items = append(items, j)
-		}
+	for _, j := range rows {
+		items = append(items, jobRow{
+			ID: j.ID, Name: j.Name, PlaybookID: j.PlaybookID, Playbook: j.Playbook,
+			Cron: j.Cron, Enabled: j.Enabled, LastRun: j.LastRun, LastStatus: j.LastStatus,
+		})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"items": items})
 }
@@ -558,10 +480,7 @@ func (s *Server) handleCreateJob(w http.ResponseWriter, r *http.Request) {
 		errorJSON(w, http.StatusBadRequest, "invalid cron expression: "+err.Error())
 		return
 	}
-	var id uuid.UUID
-	err = s.pool.QueryRow(r.Context(), `
-		INSERT INTO scheduled_jobs (name, playbook_id, cron) VALUES ($1, $2, $3)
-		RETURNING id`, body.Name, playbookID, body.Cron).Scan(&id)
+	id, err := s.q.CreateJob(r.Context(), body.Name, playbookID, body.Cron)
 	if err != nil {
 		s.log.Error("create job", "err", err)
 		errorJSON(w, http.StatusBadRequest, "create failed (duplicate name?)")
@@ -588,8 +507,8 @@ func (s *Server) handleUpdateJob(w http.ResponseWriter, r *http.Request) {
 		errorJSON(w, http.StatusBadRequest, "enabled is required")
 		return
 	}
-	tag, err := s.pool.Exec(r.Context(), `UPDATE scheduled_jobs SET enabled = $2 WHERE id = $1`, id, *body.Enabled)
-	if err != nil || tag.RowsAffected() == 0 {
+	affected, err := s.q.SetJobEnabled(r.Context(), id, *body.Enabled)
+	if err != nil || affected == 0 {
 		errorJSON(w, http.StatusNotFound, "job not found")
 		return
 	}

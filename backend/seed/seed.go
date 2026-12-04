@@ -9,10 +9,8 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/crypto/bcrypt"
 
-	"soar/backend/alerts"
 	"soar/backend/nodes"
 )
 
@@ -53,32 +51,25 @@ type Result struct {
 
 // Run seeds baseline data if the database is empty. Returns connection
 // secrets for the operator (printed once by main).
-func Run(ctx context.Context, pool *pgxpool.Pool, log *slog.Logger, cfgSeed struct {
+func Run(ctx context.Context, q Queries, log *slog.Logger, cfgSeed struct {
 	AdminEmail, AdminPassword, IngestSecret string
 }, registry *nodes.Registry) (Result, error) {
 	res := Result{AdminEmail: cfgSeed.AdminEmail, AdminPassword: cfgSeed.AdminPassword}
 
 	// ---- roles & permissions ----
 	for role := range rolePermissions {
-		_, err := pool.Exec(ctx, `INSERT INTO roles (name) VALUES ($1) ON CONFLICT DO NOTHING`, role)
-		if err != nil {
+		if err := q.InsertRole(ctx, role); err != nil {
 			return res, err
 		}
 	}
 	for _, perm := range allPermissions {
-		_, err := pool.Exec(ctx, `INSERT INTO permissions (name) VALUES ($1) ON CONFLICT DO NOTHING`, perm)
-		if err != nil {
+		if err := q.InsertPermission(ctx, perm); err != nil {
 			return res, err
 		}
 	}
 	for role, perms := range rolePermissions {
 		for _, perm := range expand(perms) {
-			_, err := pool.Exec(ctx, `
-				INSERT INTO role_permissions (role_id, permission_id)
-				SELECT r.id, p.id FROM roles r, permissions p
-				WHERE r.name = $1 AND p.name = $2
-				ON CONFLICT DO NOTHING`, role, perm)
-			if err != nil {
+			if err := q.InsertRolePermission(ctx, role, perm); err != nil {
 				return res, err
 			}
 		}
@@ -86,8 +77,7 @@ func Run(ctx context.Context, pool *pgxpool.Pool, log *slog.Logger, cfgSeed stru
 
 	// ---- users ----
 	seedUser := func(email, name, password, role string) error {
-		var count int
-		err := pool.QueryRow(ctx, `SELECT count(*) FROM users WHERE lower(email) = lower($1)`, email).Scan(&count)
+		count, err := q.CountUsersWithEmail(ctx, email)
 		if err != nil {
 			return err
 		}
@@ -98,11 +88,7 @@ func Run(ctx context.Context, pool *pgxpool.Pool, log *slog.Logger, cfgSeed stru
 		if err != nil {
 			return err
 		}
-		_, err = pool.Exec(ctx, `
-			INSERT INTO users (email, name, password_hash, role_id)
-			SELECT $1, $2, $3, r.id FROM roles r WHERE r.name = $4`,
-			email, name, string(hash), role)
-		if err != nil {
+		if err := q.InsertUser(ctx, email, name, string(hash), role); err != nil {
 			return err
 		}
 		log.Info("seeded user", "email", email, "role", role)
@@ -121,56 +107,54 @@ func Run(ctx context.Context, pool *pgxpool.Pool, log *slog.Logger, cfgSeed stru
 	}
 
 	// ---- webhook source ----
-	var sourceCount int
-	err := pool.QueryRow(ctx, `SELECT count(*) FROM webhook_sources`).Scan(&sourceCount)
+	sourceCount, err := q.CountWebhookSources(ctx)
 	if err != nil {
 		return res, err
 	}
 	res.WebhookSource = "demo"
 	res.WebhookSecret = cfgSeed.IngestSecret
 	if sourceCount == 0 {
-		_, err = pool.Exec(ctx, `INSERT INTO webhook_sources (name, secret) VALUES ('demo', $1)`, cfgSeed.IngestSecret)
-		if err != nil {
+		if err := q.InsertDemoWebhookSource(ctx, cfgSeed.IngestSecret); err != nil {
 			return res, err
 		}
 		log.Info("seeded webhook source", "source", "demo")
 	} else {
 		// Report the existing secret so operators can always test.
-		err = pool.QueryRow(ctx, `SELECT secret FROM webhook_sources WHERE name = 'demo'`).Scan(&res.WebhookSecret)
+		secret, err := q.GetDemoWebhookSecret(ctx)
 		if err != nil {
 			return res, err
 		}
+		res.WebhookSecret = secret
 	}
 
 	// ---- synthetic demo alerts + one incident (lab data only) ----
-	var alertCount int
-	err = pool.QueryRow(ctx, `SELECT count(*) FROM alerts`).Scan(&alertCount)
+	alertCount, err := q.CountAlerts(ctx)
 	if err != nil {
 		return res, err
 	}
 	if alertCount == 0 {
-		if err := seedDemoAlerts(ctx, pool, log); err != nil {
+		if err := seedDemoAlerts(ctx, q, log); err != nil {
 			return res, err
 		}
 		log.Info("seeded synthetic demo alerts (authorized lab data only)")
 	}
 
 	// ---- Phase 2: playbooks + scheduled jobs ----
-	if err := seedPhase2(ctx, pool, log, registry); err != nil {
+	if err := seedPhase2(ctx, q, log, registry); err != nil {
 		return res, err
 	}
 	// ---- Phase 5: approval-gated playbook ----
-	if err := seedPhase5(ctx, pool, log, registry); err != nil {
+	if err := seedPhase5(ctx, q, log, registry); err != nil {
 		return res, err
 	}
-	if err := seedPhaseEDR(ctx, pool, log, registry); err != nil {
+	if err := seedPhaseEDR(ctx, q, log, registry); err != nil {
 		return res, err
 	}
 	return res, nil
 }
 
-func seedDemoAlerts(ctx context.Context, pool *pgxpool.Pool, log *slog.Logger) error {
-	svc := alerts.NewService(pool, time.Minute) // wide window: no demo self-dedup
+func seedDemoAlerts(ctx context.Context, q Queries, log *slog.Logger) error {
+	svc := q.AlertService() // wide dedup window (set by the store binding): no demo self-dedup
 
 	synthetic := []string{
 		`{"title":"Repeated authentication failures on VPN gateway","description":"47 failed authentications for svc_backup from 185.220.101.45 within 10 minutes. Pattern consistent with password spraying (T1110.003).","severity":"critical","confidence":86,"category":"auth_anomaly","external_id":"waz-991001","timestamp":"` + recent(-160) + `","asset":{"hostname":"VPN-GW-01","ip":"10.4.1.1","os":"Linux 5.15","owner":"IT Ops"},"src_ip":"185.220.101.45","user":"svc_backup","tags":["mitre:T1110","brute-force"]}`,
@@ -195,26 +179,13 @@ func seedDemoAlerts(ctx context.Context, pool *pgxpool.Pool, log *slog.Logger) e
 	}
 
 	// One demo incident with linked alert + timeline, so the workspace isn't empty.
-	_, err := pool.Exec(ctx, `
-		WITH inc AS (
-			INSERT INTO incidents (ref, title, severity, priority, status, created_by)
-			VALUES ('INC-' || to_char(now(), 'YYYY') || '-' || lpad(nextval('incident_ref_seq')::text, 4, '0'),
-				'Credential stuffing against VPN gateway', 'critical', 'P1', 'investigating', NULL)
-			RETURNING id
-		)
-		INSERT INTO incident_timeline (incident_id, kind, text)
-		SELECT id, 'auto', 'Seeded demo case — credential stuffing investigation (synthetic lab data).' FROM inc
-		RETURNING (SELECT id FROM inc)`)
-	if err != nil {
+	if err := q.InsertDemoIncident(ctx); err != nil {
 		return err
 	}
 
 	// Link the first synthetic alert to the seeded incident.
 	if firstAlertID != "" {
-		_, _ = pool.Exec(ctx, `
-			INSERT INTO incident_alerts (incident_id, alert_id)
-			SELECT i.id, $1 FROM incidents i WHERE i.status <> 'closed' LIMIT 1
-			ON CONFLICT DO NOTHING`, firstAlertID)
+		_ = q.LinkDemoIncidentAlert(ctx, firstAlertID)
 	}
 	return nil
 }

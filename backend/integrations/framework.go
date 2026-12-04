@@ -21,7 +21,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/time/rate"
 )
 
@@ -80,7 +79,8 @@ type Config struct {
 }
 
 type Framework struct {
-	pool       *pgxpool.Pool
+	store      ConfigStore
+	vault      VaultStore
 	log        *slog.Logger
 	connectors map[string]*Connector
 
@@ -91,9 +91,10 @@ type Framework struct {
 	circuitFail map[string]int
 }
 
-func NewFramework(pool *pgxpool.Pool, log *slog.Logger) *Framework {
+func NewFramework(store ConfigStore, vault VaultStore, log *slog.Logger) *Framework {
 	return &Framework{
-		pool:        pool,
+		store:       store,
+		vault:       vault,
 		log:         log,
 		connectors:  map[string]*Connector{},
 		limiters:    map[string]*limiterEntry{},
@@ -122,33 +123,22 @@ func (f *Framework) config(ctx context.Context, key string) Config {
 	}
 	f.mu.Unlock()
 
-	var (
-		mode    string
-		enabled bool
-		baseURL *string
-		credID  *uuid.UUID
-		rl      int
-		timeout int
-	)
-	err := f.pool.QueryRow(ctx, `
-		SELECT mode, enabled, base_url, credential_id, rate_limit_per_min, timeout_ms
-		FROM integrations WHERE key = $1`, key).
-		Scan(&mode, &enabled, &baseURL, &credID, &rl, &timeout)
+	row, err := f.store.SelectIntegrationConfig(ctx, key)
 	cfg := Config{Key: key, Mode: "fixture", Enabled: true, RateLimitPerMinute: 60, TimeoutMS: 10000}
 	if err == nil {
-		cfg.Mode = mode
-		cfg.Enabled = enabled
-		if baseURL != nil {
-			cfg.BaseURL = *baseURL
+		cfg.Mode = row.Mode
+		cfg.Enabled = row.Enabled
+		if row.BaseURL != nil {
+			cfg.BaseURL = *row.BaseURL
 		}
-		if rl > 0 {
-			cfg.RateLimitPerMinute = rl
+		if row.RateLimitPerMin > 0 {
+			cfg.RateLimitPerMinute = row.RateLimitPerMin
 		}
-		if timeout > 0 {
-			cfg.TimeoutMS = timeout
+		if row.TimeoutMS > 0 {
+			cfg.TimeoutMS = row.TimeoutMS
 		}
-		if credID != nil {
-			cfg.CredentialSecret = f.vaultSecret(ctx, *credID)
+		if row.CredentialID != nil {
+			cfg.CredentialSecret = f.vaultSecret(ctx, *row.CredentialID)
 		}
 	}
 
@@ -166,10 +156,8 @@ func (f *Framework) InvalidateConfig(key string) {
 }
 
 func (f *Framework) vaultSecret(ctx context.Context, credID uuid.UUID) string {
-	var secret []byte
-	var nonce []byte
-	if err := f.pool.QueryRow(ctx, `SELECT secret_enc, nonce FROM credentials WHERE id = $1`, credID).
-		Scan(&secret, &nonce); err != nil {
+	secret, nonce, err := f.vault.SelectCredentialSecret(ctx, credID)
+	if err != nil {
 		return ""
 	}
 	plain, err := Decrypt(secret, nonce)
@@ -355,10 +343,9 @@ func (f *Framework) logCallRow(ctx context.Context, key, action string, params m
 	if err != nil {
 		errMsg = err.Error()
 	}
-	_, e := f.pool.Exec(context.Background(), `
-		INSERT INTO connector_calls (integration_key, action, params_hash, params_summary, status, latency_ms, error)
-		VALUES ($1, $2, $3, $4, $5, $6, NULLIF($7, ''))`,
-		key, action, f.cacheKey(key, action, params), paramSummary(params), status, latencyMs, errMsg)
+	// context.Background() is deliberate: call logging must not be tied to
+	// the caller's lifetime (as before).
+	e := f.store.InsertConnectorCall(context.Background(), key, action, f.cacheKey(key, action, params), paramSummary(params), status, latencyMs, errMsg)
 	if e != nil {
 		f.log.Error("log connector call", "err", e)
 	}
@@ -382,9 +369,8 @@ func (f *Framework) TestConnection(ctx context.Context, key string) (status stri
 	} else if f.config(ctx, key).Mode == "live" && f.config(ctx, key).CredentialSecret == "" && !conn.LiveNoCredentialOK {
 		status = "degraded"
 	}
-	_, _ = f.pool.Exec(ctx, `
-		UPDATE integrations SET last_health_at = now(), last_health_status = $2, last_health_latency_ms = $3
-		WHERE key = $1`, key, status, latency)
+	// Health write errors are discarded, as before.
+	_ = f.store.UpdateIntegrationHealth(ctx, key, status, latency)
 	return status, latency, execErr
 }
 

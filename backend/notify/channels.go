@@ -14,8 +14,6 @@ import (
 	"net/http"
 	"strings"
 	"time"
-
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type Channel struct {
@@ -29,75 +27,48 @@ type Channel struct {
 }
 
 type Service struct {
-	pool *pgxpool.Pool
-	log  *slog.Logger
+	store Store
+	log   *slog.Logger
 }
 
-func NewService(pool *pgxpool.Pool, log *slog.Logger) *Service {
-	return &Service{pool: pool, log: log}
+func NewService(store Store, log *slog.Logger) *Service {
+	return &Service{store: store, log: log}
 }
 
 func (s *Service) List(ctx context.Context) ([]Channel, error) {
-	rows, err := s.pool.Query(ctx, `
-		SELECT id, name, kind, target_url, min_severity, enabled, created_at::text
-		FROM notification_channels ORDER BY created_at DESC`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := []Channel{}
-	for rows.Next() {
-		var c Channel
-		if err := rows.Scan(&c.ID, &c.Name, &c.Kind, &c.TargetURL, &c.MinSeverity, &c.Enabled, &c.CreatedAt); err != nil {
-			return nil, err
-		}
-		out = append(out, c)
-	}
-	return out, rows.Err()
+	return s.store.List(ctx)
 }
 
 func (s *Service) Create(ctx context.Context, name, kind, url, minSev string) (Channel, error) {
 	if minSev == "" {
 		minSev = "high"
 	}
-	var c Channel
-	err := s.pool.QueryRow(ctx, `
-		INSERT INTO notification_channels (name, kind, target_url, min_severity)
-		VALUES ($1, $2, $3, $4)
-		RETURNING id, name, kind, target_url, min_severity, enabled, created_at::text`,
-		name, kind, url, minSev).
-		Scan(&c.ID, &c.Name, &c.Kind, &c.TargetURL, &c.MinSeverity, &c.Enabled, &c.CreatedAt)
-	return c, err
+	return s.store.Create(ctx, name, kind, url, minSev)
 }
 
 // Get fetches one channel (used by the API test-fire).
 func (s *Service) Get(ctx context.Context, id string) (Channel, error) {
-	var c Channel
-	err := s.pool.QueryRow(ctx, `
-		SELECT id, name, kind, target_url, min_severity, enabled, created_at::text
-		FROM notification_channels WHERE id = $1`, id).
-		Scan(&c.ID, &c.Name, &c.Kind, &c.TargetURL, &c.MinSeverity, &c.Enabled, &c.CreatedAt)
-	return c, err
+	return s.store.Get(ctx, id)
 }
 
 func (s *Service) Delete(ctx context.Context, id string) error {
-	tag, err := s.pool.Exec(ctx, `DELETE FROM notification_channels WHERE id = $1`, id)
+	n, err := s.store.Delete(ctx, id)
 	if err != nil {
 		return err
 	}
-	if tag.RowsAffected() == 0 {
-		return fmt.Errorf("not found")
+	if n == 0 {
+		return ErrNotFound
 	}
 	return nil
 }
 
 func (s *Service) SetEnabled(ctx context.Context, id string, enabled bool) error {
-	tag, err := s.pool.Exec(ctx, `UPDATE notification_channels SET enabled = $2 WHERE id = $1`, id, enabled)
+	n, err := s.store.SetEnabled(ctx, id, enabled)
 	if err != nil {
 		return err
 	}
-	if tag.RowsAffected() == 0 {
-		return fmt.Errorf("not found")
+	if n == 0 {
+		return ErrNotFound
 	}
 	return nil
 }

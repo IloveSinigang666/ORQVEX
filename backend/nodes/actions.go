@@ -172,7 +172,7 @@ func (n *notifyInApp) Execute(ec *ExecContext) (map[string]any, error) {
 	if title == "" {
 		return nil, fmt.Errorf("notification title required")
 	}
-	if n.deps == nil || n.deps.Pool == nil {
+	if n.deps == nil || n.deps.Notifications == nil {
 		return nil, fmt.Errorf("notification service unavailable")
 	}
 	for _, role := range strings.Split(roles, ",") {
@@ -180,9 +180,7 @@ func (n *notifyInApp) Execute(ec *ExecContext) (map[string]any, error) {
 		if role == "" {
 			continue
 		}
-		if _, err := n.deps.Pool.Exec(ec.Context, `
-			INSERT INTO notifications (role_target, title, body, kind)
-			VALUES ($1, $2, $3, 'execution')`, role, title, body); err != nil {
+		if err := n.deps.Notifications.Insert(ec.Context, role, title, body); err != nil {
 			return nil, fmt.Errorf("insert notification: %w", err)
 		}
 	}
@@ -218,11 +216,8 @@ func (n *responseIsolateHost) Execute(ec *ExecContext) (map[string]any, error) {
 
 func recordSimulatedAction(ec *ExecContext, deps *Deps, action string, params map[string]any, msg string, args ...any) (map[string]any, error) {
 	ec.Logger.Warn("SIMULATION MODE — no live system contacted")
-	if deps != nil && deps.Pool != nil {
-		paramsJSON, _ := jsonMarshal(params)
-		if _, err := deps.Pool.Exec(ec.Context, `
-			INSERT INTO simulated_actions (execution_id, node_key, action, params)
-			VALUES ($1, $2, $3, $4)`, ec.ExecutionID, ec.RunKey, action, paramsJSON); err != nil {
+	if deps != nil && deps.SimActions != nil {
+		if err := deps.SimActions.Insert(ec.Context, ec.ExecutionID, ec.RunKey, action, params); err != nil {
 			return nil, fmt.Errorf("record simulated action: %w", err)
 		}
 	}

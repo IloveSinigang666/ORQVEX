@@ -14,8 +14,6 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 
 	"soar/backend/auth"
 )
@@ -39,25 +37,22 @@ func maskSecret(s string) string {
 }
 
 func (s *Server) handleListWebhookSources(w http.ResponseWriter, r *http.Request) {
-	rows, err := s.pool.Query(r.Context(), `
-		SELECT id, name, enabled, secret, created_at::text
-		FROM webhook_sources ORDER BY name`)
+	rows, err := s.q.ListWebhookSources(r.Context())
 	if err != nil {
 		s.log.Error("list webhook sources", "err", err)
 		errorJSON(w, http.StatusInternalServerError, "query failed")
 		return
 	}
-	defer rows.Close()
 	items := []webhookSourceRow{}
-	for rows.Next() {
-		var it webhookSourceRow
-		if err := rows.Scan(&it.ID, &it.Name, &it.Enabled, &it.SecretMask, &it.CreatedAt); err != nil {
-			s.log.Error("scan webhook source", "err", err)
-			errorJSON(w, http.StatusInternalServerError, "query failed")
-			return
-		}
-		it.SecretMask = maskSecret(it.SecretMask)
-		items = append(items, it)
+	for _, src := range rows {
+		items = append(items, webhookSourceRow{
+			ID:          src.ID,
+			Name:        src.Name,
+			Enabled:     src.Enabled,
+			SecretMask:  maskSecret(src.Secret),
+			Description: "",
+			CreatedAt:   src.CreatedAt,
+		})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"items": items})
 }
@@ -86,13 +81,9 @@ func (s *Server) handleCreateWebhookSource(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	var id uuid.UUID
-	err = s.pool.QueryRow(r.Context(), `
-		INSERT INTO webhook_sources (name, secret) VALUES ($1, $2)
-		RETURNING id`, name, secret).Scan(&id)
+	id, err := s.q.CreateWebhookSource(r.Context(), name, secret)
 	if err != nil {
-		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+		if errors.Is(err, ErrNameTaken) {
 			errorJSON(w, http.StatusConflict, "source name already exists")
 			return
 		}
@@ -127,10 +118,8 @@ func (s *Server) handleRotateWebhookSource(w http.ResponseWriter, r *http.Reques
 		errorJSON(w, http.StatusInternalServerError, "secret generation failed")
 		return
 	}
-	var name string
-	err = s.pool.QueryRow(r.Context(), `
-		UPDATE webhook_sources SET secret = $2 WHERE id = $1 RETURNING name`, id, secret).Scan(&name)
-	if errors.Is(err, pgx.ErrNoRows) {
+	name, err := s.q.RotateWebhookSource(r.Context(), id, secret)
+	if errors.Is(err, ErrNotFound) {
 		errorJSON(w, http.StatusNotFound, "source not found")
 		return
 	}

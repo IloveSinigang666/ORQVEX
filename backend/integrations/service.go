@@ -5,8 +5,6 @@ package integrations
 import (
 	"context"
 	"time"
-
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type IntegrationRow struct {
@@ -29,12 +27,12 @@ type IntegrationRow struct {
 }
 
 type Service struct {
-	pool *pgxpool.Pool
-	fw   *Framework
+	store ConfigStore
+	fw    *Framework
 }
 
-func NewService(pool *pgxpool.Pool, fw *Framework) *Service {
-	return &Service{pool: pool, fw: fw}
+func NewService(store ConfigStore, fw *Framework) *Service {
+	return &Service{store: store, fw: fw}
 }
 
 // SeedRows idempotently creates the integration config rows.
@@ -53,10 +51,7 @@ func (s *Service) SeedRows(ctx context.Context) error {
 		{"smtp-email", "Email (SMTP)", "notify", "fixture", 30},
 	}
 	for _, r := range rows {
-		if _, err := s.pool.Exec(ctx, `
-			INSERT INTO integrations (key, name, category, mode, rate_limit_per_min)
-			VALUES ($1, $2, $3, $4, $5)
-			ON CONFLICT (key) DO NOTHING`, r.key, r.name, r.category, r.mode, r.rl); err != nil {
+		if err := s.store.InsertIntegrationRow(ctx, r.key, r.name, r.category, r.mode, r.rl); err != nil {
 			return err
 		}
 	}
@@ -64,38 +59,14 @@ func (s *Service) SeedRows(ctx context.Context) error {
 }
 
 func (s *Service) List(ctx context.Context) ([]IntegrationRow, error) {
-	rows, err := s.pool.Query(ctx, `
-		SELECT i.key, i.name, i.category, i.mode, i.enabled, i.base_url, i.rate_limit_per_min, i.timeout_ms,
-			(i.credential_id IS NOT NULL), i.credential_id::text, i.last_health_at, COALESCE(i.last_health_status, 'unknown'),
-			i.last_health_latency_ms,
-			(SELECT count(*) FROM connector_calls c WHERE c.integration_key = i.key AND c.created_at > now() - interval '24 hours' AND c.status IN ('ok','cached')),
-			(SELECT count(*) FROM connector_calls c WHERE c.integration_key = i.key AND c.created_at > now() - interval '24 hours' AND c.status = 'cached'),
-			(SELECT count(*) FROM connector_calls c WHERE c.integration_key = i.key AND c.created_at > now() - interval '24 hours' AND c.status IN ('error','rate_limited','circuit_open'))
-		FROM integrations i ORDER BY i.category, i.name`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := []IntegrationRow{}
-	for rows.Next() {
-		var r IntegrationRow
-		if err := rows.Scan(&r.Key, &r.Name, &r.Category, &r.Mode, &r.Enabled, &r.BaseURL, &r.RateLimit, &r.TimeoutMS,
-			&r.HasCredential, &r.CredentialID, &r.LastHealthAt, &r.HealthStatus, &r.HealthLatency,
-			&r.CallsToday, &r.CachedCalls, &r.ErrorsToday); err != nil {
-			return nil, err
-		}
-		out = append(out, r)
-	}
-	return out, rows.Err()
+	return s.store.ListIntegrations(ctx)
 }
 
 func (s *Service) SetMode(ctx context.Context, key, mode string, enabled *bool) error {
 	if enabled != nil {
-		_, err := s.pool.Exec(ctx, `UPDATE integrations SET mode = $2, enabled = $3 WHERE key = $1`, key, mode, *enabled)
-		return err
+		return s.store.SetIntegrationModeAndEnabled(ctx, key, mode, *enabled)
 	}
-	_, err := s.pool.Exec(ctx, `UPDATE integrations SET mode = $2 WHERE key = $1`, key, mode)
-	return err
+	return s.store.SetIntegrationMode(ctx, key, mode)
 }
 
 // SetConfig updates mode/enabled plus the environment-specific bits: the
@@ -103,33 +74,11 @@ func (s *Service) SetMode(ctx context.Context, key, mode string, enabled *bool) 
 // base_url / credential_id; nil pointers leave the column untouched. The
 // framework's cached config is invalidated so the change is immediate.
 func (s *Service) SetConfig(ctx context.Context, key string, mode *string, enabled *bool, baseURL, credentialID *string) error {
-	_, err := s.pool.Exec(ctx, `
-		UPDATE integrations SET
-			mode          = CASE WHEN $2::text  IS NULL THEN mode          ELSE $2::text  END,
-			enabled       = CASE WHEN $3::bool  IS NULL THEN enabled       ELSE $3::bool  END,
-			base_url      = CASE WHEN $4::text  IS NULL THEN base_url      ELSE NULLIF($4::text, '') END,
-			credential_id = CASE WHEN $5::text  IS NULL THEN credential_id ELSE NULLIF($5::text, '')::uuid END
-		WHERE key = $1`, key,
-		derefStr(mode), derefBool(enabled), derefStr(baseURL), derefStr(credentialID))
-	if err != nil {
+	if err := s.store.SetIntegrationConfig(ctx, key, mode, enabled, baseURL, credentialID); err != nil {
 		return err
 	}
 	s.fw.InvalidateConfig(key)
 	return nil
-}
-
-func derefStr(p *string) any {
-	if p == nil {
-		return nil
-	}
-	return *p
-}
-
-func derefBool(p *bool) any {
-	if p == nil {
-		return nil
-	}
-	return *p
 }
 
 // EnrichIndicator picks the right connector per indicator type and stores the

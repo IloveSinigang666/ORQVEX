@@ -35,11 +35,7 @@ func marshalLogs(lines []nodes.LogLine) []byte {
 
 func (e *Engine) persistNodeSkipped(ctx context.Context, rs *runState, key string) {
 	cn := rs.graph.nodeByKey(key)
-	_, err := e.pool.Exec(ctx, `
-		INSERT INTO node_executions (execution_id, node_key, node_type, label, attempt, status, ended_at, logs)
-		VALUES ($1, $2, $3, $4, 1, 'skipped', now(), '[]')
-		ON CONFLICT (execution_id, node_key, attempt) DO UPDATE SET status = 'skipped', ended_at = now()`,
-		rs.exec.ID, key, cn.Type, cn.Label)
+	err := e.store.UpsertNodeSkipped(ctx, rs.exec.ID, key, cn.Type, cn.Label)
 	if err != nil {
 		e.log.Error("persist skip", "err", err, "node", key)
 	}
@@ -57,12 +53,7 @@ func (e *Engine) persistNodeCompletion(ctx context.Context, rs *runState, key st
 	}
 	// Only the attempt row that actually ran gets the terminal state — stale
 	// rows from interrupted runs must never be resurrected as 'succeeded'.
-	_, execErr := e.pool.Exec(ctx, `
-		UPDATE node_executions
-		SET status = $4, output = $5, error = NULLIF($6, ''), ended_at = now(),
-			duration_ms = GREATEST(0, EXTRACT(EPOCH FROM (now() - started_at)) * 1000)::int
-		WHERE execution_id = $1 AND node_key = $2 AND attempt = $3 AND status = 'running'`,
-		rs.exec.ID, key, st.attempt, status, marshalOrEmpty(output), errMsg)
+	execErr := e.store.UpdateNodeCompletion(ctx, rs.exec.ID, key, st.attempt, status, marshalOrEmpty(output), errMsg)
 	if execErr != nil {
 		e.log.Error("persist completion", "err", execErr, "node", key)
 	}
@@ -75,9 +66,7 @@ func (e *Engine) persistNodeStatuses(ctx context.Context, rs *runState) {
 			e.persistNodeCompletion(ctx, rs, key, st.output, nil)
 		}
 	}
-	_, _ = e.pool.Exec(ctx, `
-		UPDATE node_executions SET status = 'cancelled', ended_at = now()
-		WHERE execution_id = $1 AND status IN ('running','pending')`, rs.exec.ID)
+	_ = e.store.CancelPendingNodes(ctx, rs.exec.ID)
 }
 
 // finalizeExecution records the terminal state and duration.
@@ -85,90 +74,55 @@ func (e *Engine) finalizeExecution(ctx context.Context, execID uuid.UUID, status
 	var errMsg *string
 	if status == "failed" {
 		// Surface the first failed node's error.
-		var nodeErr *string
-		_ = e.pool.QueryRow(ctx, `
-			SELECT error FROM node_executions
-			WHERE execution_id = $1 AND status = 'failed' AND error IS NOT NULL
-			ORDER BY ended_at DESC LIMIT 1`, execID).Scan(&nodeErr)
+		nodeErr, _ := e.store.LatestFailedNodeError(ctx, execID)
 		if nodeErr != nil {
 			errMsg = nodeErr
 		}
 	}
-	var started *time.Time
-	_ = e.pool.QueryRow(ctx, `SELECT started_at FROM executions WHERE id = $1`, execID).Scan(&started)
+	started, _ := e.store.GetExecutionStartedAt(ctx, execID)
 	var durMs *int
 	if started != nil {
 		d := int(ended.Sub(*started).Milliseconds())
 		durMs = &d
 	}
-	_, err := e.pool.Exec(ctx, `
-		UPDATE executions SET status = $2, ended_at = $3, duration_ms = $4, error = $5,
-			lease_owner = NULL, lease_expires_at = NULL
-		WHERE id = $1`,
-		execID, status, ended, durMs, errMsg)
-	return err
+	return e.store.FinalizeExecution(ctx, execID, status, ended, durMs, errMsg)
 }
 
 // playbookName resolves a playbook display name (used in approval records).
 func (e *Engine) playbookName(ctx context.Context, id uuid.UUID) (string, error) {
-	var name string
-	err := e.pool.QueryRow(ctx, `SELECT name FROM playbooks WHERE id = $1`, id).Scan(&name)
-	return name, err
+	return e.store.GetPlaybookName(ctx, id)
 }
 
 // fetchAlertMap loads the triggering alert as a generic map for the context.
 func (e *Engine) fetchAlertMap(ctx context.Context, id uuid.UUID) (map[string]any, error) {
-	rows, err := e.pool.Query(ctx, `
-		SELECT a.id::text, a.dedup_key, a.title, a.description, a.severity, a.confidence, a.category,
-			a.source_type, a.source_name, a.source_ref, a.received_at, a.status,
-			COALESCE(a.asset_hostname,''), COALESCE(a.asset_ip,''), COALESCE(a.asset_os,''), COALESCE(a.asset_owner,''),
-			a.labels, a.correlation_id
-		FROM alerts a WHERE a.id = $1`, id)
+	row, err := e.store.GetAlertRow(ctx, id)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	if !rows.Next() {
+	if row == nil {
 		return nil, nil
 	}
-	var m map[string]any
-	var labels []string
-	var correlation *string
-	var received time.Time
-	var idStr, dedup, title, desc, severity, category, sourceType, sourceName, sourceRef, status string
-	var confidence int
-	var hostname, ip, os, owner string
-	if err := rows.Scan(&idStr, &dedup, &title, &desc, &severity, &confidence, &category,
-		&sourceType, &sourceName, &sourceRef, &received, &status,
-		&hostname, &ip, &os, &owner, &labels, &correlation); err != nil {
-		return nil, err
-	}
 	raw := map[string]any{
-		"id": idStr, "dedupKey": dedup, "title": title, "description": desc,
-		"severity": severity, "confidence": confidence, "category": category,
-		"sourceType": sourceType, "source": sourceName, "sourceRef": sourceRef,
-		"receivedAt": received.UTC().Format(time.RFC3339), "status": status,
-		"asset":     map[string]any{"hostname": hostname, "ip": ip, "os": os, "owner": owner},
-		"labels":    labels,
+		"id": row.ID, "dedupKey": row.DedupKey, "title": row.Title, "description": row.Description,
+		"severity": row.Severity, "confidence": row.Confidence, "category": row.Category,
+		"sourceType": row.SourceType, "source": row.SourceName, "sourceRef": row.SourceRef,
+		"receivedAt": row.ReceivedAt.UTC().Format(time.RFC3339), "status": row.Status,
+		"asset":     map[string]any{"hostname": row.Hostname, "ip": row.IP, "os": row.OS, "owner": row.Owner},
+		"labels":    row.Labels,
 	}
-	if correlation != nil {
-		raw["correlationId"] = *correlation
+	if row.Correlation != nil {
+		raw["correlationId"] = *row.Correlation
 	}
 	// indicators
-	irows, err := e.pool.Query(ctx, `
-		SELECT type, value, confidence, tlp FROM alert_indicators WHERE alert_id = $1`, id)
-	if err == nil {
-		defer irows.Close()
-		inds := []any{}
-		for irows.Next() {
-			var t, v, tlp string
-			var conf int
-			if err := irows.Scan(&t, &v, &conf, &tlp); err == nil {
-				inds = append(inds, map[string]any{"type": t, "value": v, "confidence": conf, "tlp": tlp})
-			}
+	inds, ierr := e.store.ListAlertIndicators(ctx, id)
+	if ierr == nil {
+		list := []any{}
+		for _, ind := range inds {
+			list = append(list, map[string]any{"type": ind.Type, "value": ind.Value, "confidence": ind.Confidence, "tlp": ind.TLP})
 		}
-		raw["indicators"] = inds
+		raw["indicators"] = list
 	}
+	var m map[string]any
 	b, err := json.Marshal(raw)
 	if err != nil {
 		return nil, err
@@ -182,43 +136,26 @@ func (e *Engine) fetchAlertMap(ctx context.Context, id uuid.UUID) (map[string]an
 // Recovery sweep: requeue executions whose lease expired while running and
 // mark their interrupted node attempts as failed so history stays accurate.
 func (e *Engine) RecoverySweep(ctx context.Context) (int, error) {
-	tag, err := e.pool.Exec(ctx, `
-		UPDATE executions SET status = 'queued', lease_owner = NULL, lease_expires_at = NULL
-		WHERE status = 'running' AND lease_expires_at < now()`)
+	n, err := e.store.RequeueExpiredLeases(ctx)
 	if err != nil {
 		return 0, err
 	}
-	_, _ = e.pool.Exec(ctx, `
-		UPDATE node_executions ne
-		SET status = 'failed', error = 'interrupted by worker restart', ended_at = now()
-		FROM executions e
-		WHERE ne.execution_id = e.id AND e.status = 'queued' AND ne.status = 'running'`)
-	return int(tag.RowsAffected()), nil
+	_ = e.store.FailInterruptedNodes(ctx)
+	return int(n), nil
 }
 
 // TriggerFromAlert fans out alert-triggered playbooks. Returns execution IDs created.
 func (e *Engine) TriggerFromAlert(ctx context.Context, alertID uuid.UUID, severity string) ([]uuid.UUID, error) {
-	rows, err := e.pool.Query(ctx, `
-		SELECT DISTINCT p.id, pv.id
-		FROM playbooks p
-		JOIN playbook_versions pv ON pv.id = (
-			SELECT id FROM playbook_versions WHERE playbook_id = p.id ORDER BY version DESC LIMIT 1)
-		WHERE p.enabled
-		  AND pv.compiled @> '{"nodes": [{"type": "trigger.alert"}]}'`)
+	refs, err := e.store.ListAlertTriggeredPlaybooks(ctx)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 
 	var created []uuid.UUID
-	for rows.Next() {
-		var playbookID, versionID uuid.UUID
-		if err := rows.Scan(&playbookID, &versionID); err != nil {
-			continue
-		}
+	for _, ref := range refs {
 		// Check the trigger node's severity filter.
-		var compiledRaw []byte
-		if err := e.pool.QueryRow(ctx, `SELECT compiled FROM playbook_versions WHERE id = $1`, versionID).Scan(&compiledRaw); err != nil {
+		compiledRaw, err := e.store.GetPlaybookCompiled(ctx, ref.VersionID)
+		if err != nil {
 			continue
 		}
 		var graph CompiledGraph
@@ -245,9 +182,9 @@ func (e *Engine) TriggerFromAlert(ctx context.Context, alertID uuid.UUID, severi
 		if !passes {
 			continue
 		}
-		execID, err := e.CreateExecution(ctx, playbookID, versionID, "alert", alertID.String(), &alertID, map[string]any{})
+		execID, err := e.CreateExecution(ctx, ref.PlaybookID, ref.VersionID, "alert", alertID.String(), &alertID, map[string]any{})
 		if err != nil {
-			e.log.Error("trigger from alert", "err", err, "playbook", playbookID)
+			e.log.Error("trigger from alert", "err", err, "playbook", ref.PlaybookID)
 			continue
 		}
 		created = append(created, execID)
@@ -257,11 +194,5 @@ func (e *Engine) TriggerFromAlert(ctx context.Context, alertID uuid.UUID, severi
 
 // CreateExecution inserts a queued execution row.
 func (e *Engine) CreateExecution(ctx context.Context, playbookID, versionID uuid.UUID, trigger, triggerRef string, alertID *uuid.UUID, input map[string]any) (uuid.UUID, error) {
-	var id uuid.UUID
-	err := e.pool.QueryRow(ctx, `
-		INSERT INTO executions (playbook_id, version_id, trigger, trigger_ref, alert_id, input)
-		VALUES ($1, $2, $3, NULLIF($4, ''), $5, $6)
-		RETURNING id`,
-		playbookID, versionID, trigger, triggerRef, alertID, marshalOrEmpty(input)).Scan(&id)
-	return id, err
+	return e.store.CreateExecution(ctx, playbookID, versionID, trigger, triggerRef, alertID, marshalOrEmpty(input))
 }

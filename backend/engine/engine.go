@@ -6,15 +6,12 @@ package engine
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"log/slog"
 	"math/rand"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"soar/backend/audit"
 	"soar/backend/nodes"
@@ -36,19 +33,19 @@ const (
 )
 
 type Engine struct {
-	pool        *pgxpool.Pool
+	store       Store
 	registry    *nodes.Registry
 	log         *slog.Logger
-	audit       *audit.Store
+	audit       audit.ChainStore
 	concurrency int // parallel nodes per execution
 	enqueuer    func(ctx context.Context, execID uuid.UUID) error
 }
 
-func NewEngine(pool *pgxpool.Pool, reg *nodes.Registry, aud *audit.Store, log *slog.Logger, concurrency int) *Engine {
+func NewEngine(store Store, reg *nodes.Registry, aud audit.ChainStore, log *slog.Logger, concurrency int) *Engine {
 	if concurrency <= 0 || concurrency > 32 {
 		concurrency = 6
 	}
-	return &Engine{pool: pool, registry: reg, audit: aud, log: log, concurrency: concurrency}
+	return &Engine{store: store, registry: reg, audit: aud, log: log, concurrency: concurrency}
 }
 
 // SetEnqueuer lets the worker layer re-enqueue resumed executions.
@@ -94,12 +91,12 @@ type ExecRow struct {
 // worker's lifetime (shutdown); per-node timeouts are layered on top.
 func (e *Engine) Run(ctx context.Context, execID uuid.UUID) (finalStatus string, err error) {
 	// Load execution + claim lease.
-	exec, graph, err := e.loadAndClaim(ctx, execID)
+	exec, graph, claimed, err := e.loadAndClaim(ctx, execID)
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return "", fmt.Errorf("execution not found")
-		}
 		return "", err
+	}
+	if !claimed {
+		return "", fmt.Errorf("execution not found")
 	}
 
 	rs := &runState{
@@ -137,9 +134,7 @@ func (e *Engine) Run(ctx context.Context, execID uuid.UUID) (finalStatus string,
 			case <-hbStop:
 				return
 			case <-t.C:
-				_, _ = e.pool.Exec(context.Background(),
-					`UPDATE executions SET lease_expires_at = now() + make_interval(secs => $1)
-					 WHERE id = $2 AND status = 'running'`, leaseTTL.Seconds(), execID)
+				_ = e.store.HeartbeatLease(context.Background(), execID, leaseTTL.Seconds())
 			}
 		}
 	}()
@@ -158,85 +153,40 @@ func (e *Engine) Run(ctx context.Context, execID uuid.UUID) (finalStatus string,
 }
 
 // loadAndClaim fetches the execution and graph, transitioning queued → running.
-func (e *Engine) loadAndClaim(ctx context.Context, execID uuid.UUID) (*ExecRow, *CompiledGraph, error) {
-	tx, err := e.pool.Begin(ctx)
-	if err != nil {
-		return nil, nil, err
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
-
-	var exec ExecRow
-	var started *time.Time
-	err = tx.QueryRow(ctx, `
-		UPDATE executions SET status = 'running', started_at = COALESCE(started_at, now()),
-			lease_owner = $2, lease_expires_at = now() + make_interval(secs => $3)
-		WHERE id = $1 AND status IN ('queued','running')
-		RETURNING id, playbook_id, version_id, status, trigger, trigger_ref, alert_id, input, vars, started_at`,
-		execID, "worker", int(leaseTTL.Seconds())).
-		Scan(&exec.ID, &exec.PlaybookID, &exec.VersionID, &exec.Status, &exec.Trigger,
-			&exec.TriggerRef, &exec.AlertID, &exec.Input, &exec.Vars, &exec.StartedAt)
-	if err != nil {
-		return nil, nil, err
-	}
-	exec.StartedAt = started
-
-	var compiledRaw []byte
-	err = tx.QueryRow(ctx, `SELECT compiled FROM playbook_versions WHERE id = $1`, exec.VersionID).Scan(&compiledRaw)
-	if err != nil {
-		return nil, nil, err
+// claimed is false when the execution does not exist or is not claimable.
+func (e *Engine) loadAndClaim(ctx context.Context, execID uuid.UUID) (*ExecRow, *CompiledGraph, bool, error) {
+	exec, compiledRaw, claimed, err := e.store.LoadAndClaim(ctx, execID, "worker", int(leaseTTL.Seconds()))
+	if err != nil || !claimed {
+		return nil, nil, claimed, err
 	}
 	var graph CompiledGraph
 	if err := json.Unmarshal(compiledRaw, &graph); err != nil {
-		return nil, nil, fmt.Errorf("corrupt compiled graph: %w", err)
+		return nil, nil, true, fmt.Errorf("corrupt compiled graph: %w", err)
 	}
-	if err := tx.Commit(ctx); err != nil {
-		return nil, nil, err
-	}
-	return &exec, &graph, nil
+	return exec, &graph, true, nil
 }
 
 // markNodesFromHistory restores node states from prior attempts (crash recovery):
 // succeeded nodes are never re-run; interrupted nodes resume at maxAttempt+1.
 func (e *Engine) markNodesFromHistory(ctx context.Context, execID uuid.UUID, rs *runState) {
-	rows, err := e.pool.Query(ctx, `
-		SELECT node_key, max(attempt) FROM node_executions
-		WHERE execution_id = $1 GROUP BY node_key`, execID)
+	maxAttempts, err := e.store.MaxNodeAttempts(ctx, execID)
 	if err != nil {
 		return
 	}
-	maxAttempts := map[string]int{}
-	for rows.Next() {
-		var key string
-		var attempt int
-		if err := rows.Scan(&key, &attempt); err == nil {
-			maxAttempts[key] = attempt
-		}
-	}
-	rows.Close()
 
-	drows, err := e.pool.Query(ctx, `
-		SELECT DISTINCT ON (node_key) node_key, status, output
-		FROM node_executions
-		WHERE execution_id = $1
-		ORDER BY node_key, attempt DESC`, execID)
+	history, err := e.store.LatestNodeStatuses(ctx, execID)
 	if err != nil {
 		return
 	}
-	defer drows.Close()
-	for drows.Next() {
-		var key, status string
-		var output []byte
-		if err := drows.Scan(&key, &status, &output); err != nil {
-			continue
-		}
-		if status != "succeeded" && status != "skipped" {
+	for _, r := range history {
+		if r.Status != "succeeded" && r.Status != "skipped" {
 			continue // interrupted/failed — will re-run at maxAttempt+1
 		}
-		st := &nodeState{status: status, attempt: maxAttempts[key]}
-		if len(output) > 0 {
-			_ = json.Unmarshal(output, &st.output)
+		st := &nodeState{status: r.Status, attempt: maxAttempts[r.Key]}
+		if len(r.Output) > 0 {
+			_ = json.Unmarshal(r.Output, &st.output)
 		}
-		rs.status[key] = st
+		rs.status[r.Key] = st
 	}
 	// Non-terminal nodes start from their max attempt so re-runs get fresh rows.
 	for key, ma := range maxAttempts {
@@ -326,8 +276,9 @@ func (e *Engine) loop(ctx context.Context, rs *runState) string {
 
 		// Cancellation check between nodes.
 		var execStatus string
-		_ = e.pool.QueryRow(context.Background(),
-			`SELECT status FROM executions WHERE id = $1`, rs.exec.ID).Scan(&execStatus)
+		if s, err := e.store.GetExecutionStatus(context.Background(), rs.exec.ID); err == nil {
+			execStatus = s
+		}
 		if execStatus == "cancelled" {
 			e.log.Info("cancellation observed", "exec", rs.exec.ID)
 			e.persistNodeStatuses(context.Background(), rs)
@@ -489,11 +440,7 @@ func (e *Engine) runNode(ctx context.Context, rs *runState, key string, attempt 
 			Logger:      logs,
 			Deps:        e.registryDeps(),
 		}
-		_, _ = e.pool.Exec(context.Background(), `
-			INSERT INTO node_executions (execution_id, node_key, node_type, label, attempt, status, started_at, input, logs)
-			VALUES ($1, $2, $3, $4, $5, 'running', now(), $6, $7)
-			ON CONFLICT (execution_id, node_key, attempt) DO UPDATE SET status = 'running', started_at = now()`,
-			rs.exec.ID, key, cn.Type, cn.Label, attemptNum, marshalOrEmpty(inputs), marshalLogs(logs.Lines()))
+		_ = e.store.UpsertNodeRunning(context.Background(), rs.exec.ID, key, cn.Type, cn.Label, attemptNum, marshalOrEmpty(inputs), marshalLogs(logs.Lines()))
 
 		started := time.Now()
 		out, execErr = safeExecute(instance, ec)
@@ -528,9 +475,7 @@ func (e *Engine) runNode(ctx context.Context, rs *runState, key string, attempt 
 	if execErr != nil && retryMax > 1 {
 		lastAttempt = attempt + retryMax - 1
 	}
-	_, _ = e.pool.Exec(context.Background(), `
-		UPDATE node_executions SET logs = $2 WHERE execution_id = $1 AND node_key = $3 AND attempt = $4`,
-		rs.exec.ID, marshalLogs(logs.Lines()), key, lastAttempt)
+	_ = e.store.UpdateNodeLogs(context.Background(), rs.exec.ID, key, lastAttempt, marshalLogs(logs.Lines()))
 
 	if execErr != nil {
 		return "failed", nil, "", execErr

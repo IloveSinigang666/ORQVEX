@@ -7,7 +7,7 @@ import (
 	"soar/backend/nodes"
 )
 
-func reg() *nodes.Registry { return nodes.NewRegistry(nodes.NewDeps(nil, nil, nil, nil)) }
+func reg() *nodes.Registry { return nodes.NewRegistry(nodes.NewDeps(nil, nil, nil)) }
 
 func graph(t *testing.T, raw string) GraphInput {
 	t.Helper()

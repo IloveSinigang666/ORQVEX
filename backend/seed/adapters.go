@@ -9,7 +9,6 @@ import (
 	"log/slog"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"soar/backend/audit"
 	"soar/backend/incidents"
@@ -52,8 +51,8 @@ func (a NodeIncidents) LinkAlert(ctx context.Context, incidentID, alertID uuid.U
 	return a.Svc.LinkAlert(ctx, incidentID, alertID, nil)
 }
 
-// NodeAudit adapts audit.Store to nodes.AuditService.
-type NodeAudit struct{ Svc *audit.Store }
+// NodeAudit adapts audit.ChainStore to nodes.AuditService.
+type NodeAudit struct{ Svc audit.ChainStore }
 
 func (a NodeAudit) Record(ctx context.Context, action, target string) {
 	_ = a.Svc.Insert(ctx, nil, "playbook", action, target, "")
@@ -61,4 +60,3 @@ func (a NodeAudit) Record(ctx context.Context, action, target string) {
 
 var _ = fmt.Sprintf
 var _ = slog.Default
-var _ = (*pgxpool.Pool)(nil)

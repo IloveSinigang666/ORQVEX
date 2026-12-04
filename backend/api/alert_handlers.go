@@ -14,7 +14,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 
 	"soar/backend/alerts"
 	"soar/backend/auth"
@@ -75,13 +74,8 @@ func verifyHMAC(secret, header string, body []byte) bool {
 func (s *Server) handleWebhookIngest(w http.ResponseWriter, r *http.Request) {
 	sourceName := r.PathValue("source")
 
-	var sourceID *uuid.UUID
-	var secret string
-	var enabled bool
-	err := s.pool.QueryRow(r.Context(),
-		`SELECT id, secret, enabled FROM webhook_sources WHERE name = $1`, sourceName).
-		Scan(&sourceID, &secret, &enabled)
-	if errors.Is(err, pgx.ErrNoRows) {
+	source, err := s.q.GetWebhookSourceByName(r.Context(), sourceName)
+	if errors.Is(err, ErrNotFound) {
 		errorJSON(w, http.StatusNotFound, "unknown webhook source")
 		return
 	}
@@ -90,7 +84,8 @@ func (s *Server) handleWebhookIngest(w http.ResponseWriter, r *http.Request) {
 		errorJSON(w, http.StatusInternalServerError, "ingestion failed")
 		return
 	}
-	if !enabled {
+	sourceID, secret := source.ID, source.Secret
+	if !source.Enabled {
 		errorJSON(w, http.StatusForbidden, "webhook source disabled")
 		return
 	}

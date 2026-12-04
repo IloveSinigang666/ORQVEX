@@ -86,30 +86,24 @@ func derefOr(p *string, def string) string {
 
 func (s *Server) handleIntegrationUsage(w http.ResponseWriter, r *http.Request) {
 	key := r.PathValue("key")
-	rows, err := s.pool.Query(r.Context(), `
-		SELECT action, status, latency_ms, params_summary, created_at
-		FROM connector_calls
-		WHERE integration_key = $1
-		ORDER BY created_at DESC LIMIT 30`, key)
+	rows, err := s.q.ListConnectorCalls(r.Context(), key)
 	if err != nil {
 		s.log.Error("integration usage", "err", err)
 		errorJSON(w, http.StatusInternalServerError, "query failed")
 		return
 	}
-	defer rows.Close()
 	type callRow struct {
-		Action   string    `json:"action"`
-		Status   string    `json:"status"`
-		LatencyMs int      `json:"latencyMs"`
-		Params   string    `json:"params"`
-		At       time.Time `json:"ts"`
+		Action    string    `json:"action"`
+		Status    string    `json:"status"`
+		LatencyMs int       `json:"latencyMs"`
+		Params    string    `json:"params"`
+		At        time.Time `json:"ts"`
 	}
 	items := []callRow{}
-	for rows.Next() {
-		var c callRow
-		if err := rows.Scan(&c.Action, &c.Status, &c.LatencyMs, &c.Params, &c.At); err == nil {
-			items = append(items, c)
-		}
+	for _, c := range rows {
+		items = append(items, callRow{
+			Action: c.Action, Status: c.Status, LatencyMs: c.LatencyMs, Params: c.Params, At: c.At,
+		})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"items": items})
 }
@@ -117,15 +111,12 @@ func (s *Server) handleIntegrationUsage(w http.ResponseWriter, r *http.Request) 
 // ---- credentials (vault) ----
 
 func (s *Server) handleListCredentials(w http.ResponseWriter, r *http.Request) {
-	rows, err := s.pool.Query(r.Context(), `
-		SELECT id, name, type, masked, created_at, last_rotated, last_used_at
-		FROM credentials ORDER BY name`)
+	rows, err := s.q.ListCredentials(r.Context())
 	if err != nil {
 		s.log.Error("list credentials", "err", err)
 		errorJSON(w, http.StatusInternalServerError, "query failed")
 		return
 	}
-	defer rows.Close()
 	type credRow struct {
 		ID          string     `json:"id"`
 		Name        string     `json:"name"`
@@ -136,11 +127,11 @@ func (s *Server) handleListCredentials(w http.ResponseWriter, r *http.Request) {
 		LastUsed    *time.Time `json:"lastUsed"`
 	}
 	items := []credRow{}
-	for rows.Next() {
-		var c credRow
-		if err := rows.Scan(&c.ID, &c.Name, &c.Type, &c.Masked, &c.CreatedAt, &c.LastRotated, &c.LastUsed); err == nil {
-			items = append(items, c)
-		}
+	for _, c := range rows {
+		items = append(items, credRow{
+			ID: c.ID, Name: c.Name, Type: c.Type, Masked: c.Masked,
+			CreatedAt: c.CreatedAt, LastRotated: c.LastRotated, LastUsed: c.LastUsedAt,
+		})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"items": items})
 }
@@ -167,11 +158,7 @@ func (s *Server) handleCreateCredential(w http.ResponseWriter, r *http.Request) 
 		errorJSON(w, http.StatusInternalServerError, "encryption failed")
 		return
 	}
-	var id uuid.UUID
-	err = s.pool.QueryRow(r.Context(), `
-		INSERT INTO credentials (name, type, secret_enc, nonce, masked)
-		VALUES ($1, $2, $3, $4, $5) RETURNING id`,
-		body.Name, body.Type, ct, nonce, integrations.Mask(body.Secret)).Scan(&id)
+	id, err := s.q.CreateCredential(r.Context(), body.Name, body.Type, ct, nonce, integrations.Mask(body.Secret))
 	if err != nil {
 		errorJSON(w, http.StatusBadRequest, "create failed (duplicate name?)")
 		return
@@ -203,10 +190,8 @@ func (s *Server) handleRotateCredential(w http.ResponseWriter, r *http.Request) 
 		errorJSON(w, http.StatusInternalServerError, "encryption failed")
 		return
 	}
-	tag, err := s.pool.Exec(r.Context(), `
-		UPDATE credentials SET secret_enc = $2, nonce = $3, masked = $4, last_rotated = now()
-		WHERE id = $1`, id, ct, nonce, integrations.Mask(secret))
-	if err != nil || tag.RowsAffected() == 0 {
+	affected, err := s.q.RotateCredential(r.Context(), id, ct, nonce, integrations.Mask(secret))
+	if err != nil || affected == 0 {
 		errorJSON(w, http.StatusNotFound, "credential not found")
 		return
 	}
@@ -228,10 +213,7 @@ func (s *Server) handleEnrichAlert(w http.ResponseWriter, r *http.Request) {
 	}
 	_ = decodeOptionalBody(r, &body)
 
-	irows, err := s.pool.Query(r.Context(), `
-		SELECT i.id, i.type, i.value
-		FROM alert_indicators i WHERE i.alert_id = $1
-		ORDER BY i.confidence DESC`, id)
+	irows, err := s.q.ListAlertIndicators(r.Context(), id)
 	if err != nil {
 		s.log.Error("enrich query", "err", err)
 		errorJSON(w, http.StatusInternalServerError, "query failed")
@@ -243,13 +225,9 @@ func (s *Server) handleEnrichAlert(w http.ResponseWriter, r *http.Request) {
 		value string
 	}
 	targets := []ind{}
-	for irows.Next() {
-		var i ind
-		if err := irows.Scan(&i.id, &i.typ, &i.value); err == nil {
-			targets = append(targets, i)
-		}
+	for _, i := range irows {
+		targets = append(targets, ind{id: i.ID, typ: i.Type, value: i.Value})
 	}
-	irows.Close()
 	if body.IndicatorID != "" {
 		filtered := targets[:0]
 		for _, t := range targets {
@@ -276,8 +254,7 @@ func (s *Server) handleEnrichAlert(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		b, _ := json.Marshal(enrichment)
-		if _, err := s.pool.Exec(r.Context(), `
-			UPDATE alert_indicators SET enrichment = $2 WHERE id = $1`, t.id, b); err == nil {
+		if err := s.q.SetAlertIndicatorEnrichment(r.Context(), t.id, b); err == nil {
 			enriched++
 		}
 	}
@@ -294,14 +271,11 @@ func (s *Server) handleEnrichAlert(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Return the refreshed indicators.
-	irows2, err := s.pool.Query(r.Context(), `
-		SELECT id, type, value, confidence, tlp, COALESCE(enrichment::text, '')
-		FROM alert_indicators WHERE alert_id = $1 ORDER BY confidence DESC`, id)
+	irows2, err := s.q.ListEnrichedIndicators(r.Context(), id)
 	if err != nil {
 		errorJSON(w, http.StatusInternalServerError, "query failed")
 		return
 	}
-	defer irows2.Close()
 	type indOut struct {
 		ID         string          `json:"id"`
 		Type       string          `json:"type"`
@@ -311,15 +285,15 @@ func (s *Server) handleEnrichAlert(w http.ResponseWriter, r *http.Request) {
 		Enrichment json.RawMessage `json:"enrichment,omitempty"`
 	}
 	items := []indOut{}
-	for irows2.Next() {
-		var o indOut
-		var enrichTxt string
-		if err := irows2.Scan(&o.ID, &o.Type, &o.Value, &o.Confidence, &o.TLP, &enrichTxt); err == nil {
-			if enrichTxt != "" {
-				o.Enrichment = json.RawMessage(enrichTxt)
-			}
-			items = append(items, o)
+	for _, row := range irows2 {
+		o := indOut{
+			ID: row.ID, Type: row.Type, Value: row.Value,
+			Confidence: row.Confidence, TLP: row.TLP,
 		}
+		if row.Enrichment != "" {
+			o.Enrichment = json.RawMessage(row.Enrichment)
+		}
+		items = append(items, o)
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"enriched": enriched, "indicators": items})
 }

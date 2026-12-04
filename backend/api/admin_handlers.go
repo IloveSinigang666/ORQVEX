@@ -27,8 +27,8 @@ func (s *Server) handleResetData(w http.ResponseWriter, r *http.Request) {
 
 	var totalBefore int64
 	for _, t := range resetTables {
-		var n int64
-		if err := s.pool.QueryRow(ctx, "SELECT count(*) FROM "+t).Scan(&n); err != nil {
+		n, err := s.q.CountTable(ctx, t)
+		if err != nil {
 			s.log.Error("reset data count", "table", t, "err", err)
 			errorJSON(w, http.StatusInternalServerError, "reset failed")
 			return
@@ -36,7 +36,7 @@ func (s *Server) handleResetData(w http.ResponseWriter, r *http.Request) {
 		totalBefore += n
 	}
 
-	if _, err := s.pool.Exec(ctx, "TRUNCATE "+strings.Join(resetTables, ", ")+" RESTART IDENTITY CASCADE"); err != nil {
+	if err := s.q.TruncateActivityTables(ctx, resetTables); err != nil {
 		s.log.Error("reset data truncate", "err", err)
 		errorJSON(w, http.StatusInternalServerError, "reset failed")
 		return
@@ -44,7 +44,7 @@ func (s *Server) handleResetData(w http.ResponseWriter, r *http.Request) {
 
 	// Re-seed: empty alert/incident sections are re-populated; users,
 	// webhook sources, playbooks and integrations are untouched.
-	_, reseedErr := seed.Run(ctx, s.pool, s.log, struct {
+	_, reseedErr := seed.Run(ctx, s.q, s.log, struct {
 		AdminEmail, AdminPassword, IngestSecret string
 	}{s.cfg.AdminEmail, s.cfg.AdminPassword, s.cfg.IngestSecret}, s.registry)
 	if reseedErr != nil {
@@ -57,8 +57,7 @@ func (s *Server) handleResetData(w http.ResponseWriter, r *http.Request) {
 	_ = s.audit.Insert(ctx, actorUUID(claims), claims.Name, "system.reset_data",
 		"activity data cleared ("+strings.Join(resetTables, ", ")+")", clientIP(r))
 
-	var alertsNow int64
-	_ = s.pool.QueryRow(ctx, `SELECT count(*) FROM alerts`).Scan(&alertsNow)
+	alertsNow, _ := s.q.CountTable(ctx, "alerts")
 	s.log.Info("activity data reset", "rows_before", totalBefore, "reseeded", reseedErr == nil, "alerts_now", alertsNow)
 
 	writeJSON(w, http.StatusOK, map[string]any{
