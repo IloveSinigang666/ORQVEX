@@ -8,6 +8,8 @@ import {
 import { cn, fmtRel } from '../../lib/utils'
 import { useUi } from '../../stores/ui'
 import { logout as apiLogout } from '../../api/endpoints'
+import { isDesktop } from '../../api/transport'
+import { WindowControls } from './WindowControls'
 import { pageMeta } from './nav'
 
 export function Topbar() {
@@ -45,7 +47,7 @@ export function Topbar() {
   const KIND_ICON = { approval: CircleAlert, execution: History, incident: ShieldCheck, system: CircleCheck }
 
   return (
-    <header className="h-14 shrink-0 glass-bar border-b border-border flex items-center gap-2 px-3 sm:px-4 relative z-30">
+    <header data-tauri-drag-region className="h-14 shrink-0 glass-bar border-b border-border flex items-center gap-2 px-3 sm:px-4 relative z-30">
       {/* mobile nav trigger */}
       <button onClick={() => setMobileNav(true)}
         className="md:hidden p-2 -ml-1 rounded-md text-fg-muted hover:text-fg hover:bg-hover cursor-pointer" aria-label="Open navigation">
@@ -162,6 +164,8 @@ export function Topbar() {
             </div>
           )}
         </div>
+
+        {isDesktop() && <WindowControls />}
       </div>
     </header>
   )

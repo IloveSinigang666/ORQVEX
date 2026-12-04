@@ -8,8 +8,26 @@ import {
   type AlertFilter, type IncidentFilter, type AuditRow,
   type ExecutionFilter,
 } from './endpoints'
+import { probeService, type ServiceStatus } from './transport'
 import type { Paged } from './types'
 import type { Alert } from '../mock/types'
+
+/**
+ * Service health, polled fresh every second. Failed probes are never
+ * cached (staleTime 0, no retries, no placeholderData) so recovery is
+ * detected in under a second (quality rule).
+ */
+export function useServiceStatus(): ReturnType<typeof useQuery<ServiceStatus>> {
+  return useQuery({
+    queryKey: ['service-status'],
+    queryFn: probeService,
+    refetchInterval: 1_000,
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
+    refetchOnWindowFocus: true,
+  })
+}
 
 export function useAlerts(f: AlertFilter) {
   return useQuery({

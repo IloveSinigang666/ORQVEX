@@ -12,6 +12,11 @@ dist
 dist-ssr
 *.local
 
+# Tauri desktop shell
+src-tauri/target/
+src-tauri/binaries/
+src-tauri/gen/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
