@@ -24,7 +24,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/redis/go-redis/v9"
 
 	"soar/backend/alerts"
 	"soar/backend/api"
@@ -126,10 +125,13 @@ func run(logLevel slog.Level) int {
 	})
 
 	eng := engine.NewEngine(sqlite.NewEngineStore(db), registry, auditStore, log, 6)
-	// The desktop queue replaces Redis in Phase 2; a client pointed at the
-	// default loopback keeps the Worker constructible without panics.
-	rdb := redis.NewClient(&redis.Options{Addr: "127.0.0.1:6379"})
-	worker := engine.NewWorker(eng, rdb, log)
+	// In-process queue (locked rule: no Redis on the desktop). Resume on
+	// restart: queued executions are re-dispatched on boot; lease recovery
+	// handles anything that was mid-run when the process died.
+	worker := engine.NewWorker(eng, engine.NewMemoryQueue(), log)
+	eng.SetEnqueuer(func(ctx context.Context, execID uuid.UUID) error {
+		return worker.Enqueue(ctx, execID)
+	})
 
 	pbSvc := playbooks.NewService(sqlite.NewPlaybookStore(db), registry)
 	notifySvc := notify.NewService(sqlite.NewNotifyStore(db), log)
@@ -164,6 +166,10 @@ func run(logLevel slog.Level) int {
 		log.Warn("seeded admin lookup failed; keeping generated identity", "err", err)
 	}
 	log.Info("seed ready", "webhook_source", res.WebhookSource)
+
+	// --- Workers (in-process queue; no Redis) --------------------------------
+	worker.Start(ctx)
+	worker.RequeueQueued(ctx) // resume-on-restart: re-dispatch queued runs
 
 	// --- Root handler: real router + unauthenticated service status ---------
 	pipeName := control.DefaultPipeName

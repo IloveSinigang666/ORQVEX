@@ -297,8 +297,8 @@ func (q *Queries) GetExecution(ctx context.Context, id uuid.UUID) (api.Execution
 
 func (q *Queries) ListExecutionNodes(ctx context.Context, executionID uuid.UUID) ([]api.ExecutionNode, error) {
 	nrows, err := q.db.QueryContext(ctx, `
-		SELECT id, node_key, node_type, label, attempt, status, COALESCE(input,'{}'),
-			COALESCE(output,'{}'), error, started_at, ended_at, duration_ms, logs
+		SELECT id, node_key, node_type, label, attempt, status, CAST(COALESCE(input,'{}') AS BLOB),
+			CAST(COALESCE(output,'{}') AS BLOB), error, started_at, ended_at, duration_ms, CAST(logs AS BLOB)
 		FROM node_executions
 		WHERE execution_id = ?
 		ORDER BY COALESCE(started_at, ended_at, ?), node_key, attempt`,

@@ -1,15 +1,15 @@
-// Worker infrastructure: Redis Streams consumer group, per-worker goroutine
-// pool, lease-based crash recovery sweep, and the cron scheduler.
+// Worker infrastructure: queue consumers, lease-based crash recovery sweep,
+// and the cron scheduler. The queue abstraction (Queue) keeps the executor
+// semantics identical between the Redis Streams lab and the in-process
+// desktop queue.
 package engine
 
 import (
 	"context"
-	"fmt"
 	"log/slog"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/redis/go-redis/v9"
 	"github.com/robfig/cron/v3"
 )
 
@@ -21,23 +21,16 @@ const (
 
 type Worker struct {
 	engine *Engine
-	rdb    *redis.Client
+	queue  Queue
 	log    *slog.Logger
 }
 
-func NewWorker(engine *Engine, rdb *redis.Client, log *slog.Logger) *Worker {
-	return &Worker{engine: engine, rdb: rdb, log: log}
+func NewWorker(engine *Engine, queue Queue, log *slog.Logger) *Worker {
+	return &Worker{engine: engine, queue: queue, log: log}
 }
 
-// Start launches the recovery sweep, scheduler and stream consumer until ctx ends.
+// Start launches the recovery sweep, scheduler and queue consumers until ctx ends.
 func (w *Worker) Start(ctx context.Context) {
-	// Ensure the consumer group exists (idempotent).
-	if err := w.rdb.XGroupCreateMkStream(ctx, streamName, groupName, "0").Err(); err != nil {
-		if !isBusyGroupErr(err) {
-			w.log.Error("create consumer group", "err", err)
-		}
-	}
-
 	// Recovery sweep: orphaned running executions (crashed worker) go back to queued.
 	go func() {
 		t := time.NewTicker(30 * time.Second)
@@ -69,15 +62,11 @@ func (w *Worker) Start(ctx context.Context) {
 	// Scheduler: fire due cron jobs.
 	go w.runScheduler(ctx)
 
-	// Consumer: dispatch queued executions from the stream.
+	// Consumers: dispatch queued executions.
 	for i := 0; i < 4; i++ {
-		go w.consume(ctx, i)
+		go w.consume(ctx)
 	}
 	w.log.Info("workers started", "consumers", 4)
-}
-
-func isBusyGroupErr(err error) bool {
-	return err != nil && (err.Error() == "BUSYGROUP Consumer Group name already exists")
 }
 
 func (w *Worker) requeueRecovered(ctx context.Context) {
@@ -90,59 +79,30 @@ func (w *Worker) requeueRecovered(ctx context.Context) {
 	}
 }
 
-// Enqueue pushes an execution id onto the stream.
-func (w *Worker) Enqueue(ctx context.Context, execID uuid.UUID) error {
-	return w.rdb.XAdd(ctx, &redis.XAddArgs{
-		Stream: streamName,
-		Values: map[string]any{"execution_id": execID.String()},
-	}).Err()
+// RequeueQueued re-dispatches every queued execution. The desktop service
+// calls this on boot: items buffered in the in-process queue die with the
+// process, so resume-on-restart means requeueing what the database still
+// holds as queued (the lease claim + node history make this duplicate-safe).
+func (w *Worker) RequeueQueued(ctx context.Context) {
+	w.requeueRecovered(ctx)
 }
 
-// consume reads from the stream and runs executions to completion.
-func (w *Worker) consume(ctx context.Context, consumerIdx int) {
-	consumer := fmt.Sprintf("%s-%d", consumerName, consumerIdx)
-	for {
-		res, err := w.rdb.XReadGroup(ctx, &redis.XReadGroupArgs{
-			Group:    groupName,
-			Consumer: consumer,
-			Streams:  []string{streamName, ">"},
-			Count:    1,
-			Block:    2 * time.Second,
-		}).Result()
-		if err != nil {
-			if err == redis.Nil || ctx.Err() != nil {
-				if ctx.Err() != nil {
-					return
-				}
-				continue
-			}
-			w.log.Error("xreadgroup", "err", err)
-			time.Sleep(time.Second)
-			continue
+// Enqueue pushes an execution id onto the queue.
+func (w *Worker) Enqueue(ctx context.Context, execID uuid.UUID) error {
+	return w.queue.Enqueue(ctx, execID)
+}
+
+// consume delivers executions from the queue until ctx ends.
+func (w *Worker) consume(ctx context.Context) {
+	w.queue.Consume(ctx, func(ctx context.Context, execID uuid.UUID) {
+		w.log.Info("worker picked up execution", "exec", execID)
+		final, runErr := w.engine.Run(ctx, execID)
+		if runErr != nil {
+			w.log.Error("execution failed to run", "exec", execID, "err", runErr)
+		} else {
+			w.log.Info("execution finished", "exec", execID, "status", final)
 		}
-		for _, stream := range res {
-			for _, msg := range stream.Messages {
-				execIDStr, ok := msg.Values["execution_id"].(string)
-				if !ok {
-					_ = w.rdb.XAck(ctx, streamName, groupName, msg.ID).Err()
-					continue
-				}
-				execID, err := uuid.Parse(execIDStr)
-				if err != nil {
-					_ = w.rdb.XAck(ctx, streamName, groupName, msg.ID).Err()
-					continue
-				}
-				w.log.Info("worker picked up execution", "exec", execID, "consumer", consumer)
-				final, runErr := w.engine.Run(ctx, execID)
-				if runErr != nil {
-					w.log.Error("execution failed to run", "exec", execID, "err", runErr)
-				} else {
-					w.log.Info("execution finished", "exec", execID, "status", final)
-				}
-				_ = w.rdb.XAck(ctx, streamName, groupName, msg.ID).Err()
-			}
-		}
-	}
+	})
 }
 
 // runScheduler ticks every minute, claims due scheduled jobs, and enqueues runs.

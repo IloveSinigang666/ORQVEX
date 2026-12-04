@@ -54,7 +54,8 @@ func (s *EngineStore) LoadAndClaim(ctx context.Context, execID uuid.UUID, leaseO
 		UPDATE executions SET status = 'running', started_at = COALESCE(started_at, ?2),
 			lease_owner = ?3, lease_expires_at = ?4
 		WHERE id = ?1 AND status IN ('queued','running')
-		RETURNING id, playbook_id, version_id, status, trigger, trigger_ref, alert_id, input, vars, started_at`,
+		RETURNING id, playbook_id, version_id, status, trigger, trigger_ref, alert_id,
+			CAST(input AS BLOB), CAST(vars AS BLOB), started_at`,
 		execID.String(), fmtTS(now), leaseOwner, lease).
 		Scan(&exec.ID, &exec.PlaybookID, &exec.VersionID, &exec.Status, &exec.Trigger,
 			&exec.TriggerRef, &exec.AlertID, &exec.Input, &exec.Vars, &started)
