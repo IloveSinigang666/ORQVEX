@@ -6,8 +6,6 @@ import (
 	"log/slog"
 	"net/http"
 
-	"github.com/jackc/pgx/v5/pgxpool"
-
 	"soar/backend/alerts"
 	"soar/backend/audit"
 	"soar/backend/auth"
@@ -21,14 +19,14 @@ import (
 )
 
 type Server struct {
-	cfg        config.Config
-	log        *slog.Logger
-	pool       *pgxpool.Pool
-	authSvc    *auth.Service
-	perms      *auth.Permissions
-	audit      *audit.Store
-	alerts     *alerts.Service
-	incidents  *incidents.Service
+	cfg          config.Config
+	log          *slog.Logger
+	q            Queries
+	authSvc      *auth.Service
+	perms        *auth.Permissions
+	audit        audit.ChainStore
+	alerts       *alerts.Service
+	incidents    *incidents.Service
 	playbooks    *playbooks.Service
 	registry     *nodes.Registry
 	engine       *engine.Engine
@@ -40,14 +38,14 @@ type Server struct {
 	ingestRL     *rateLimiter
 }
 
-func NewServer(cfg config.Config, log *slog.Logger, pool *pgxpool.Pool, authSvc *auth.Service,
-	perms *auth.Permissions, aud *audit.Store, alertsSvc *alerts.Service, incSvc *incidents.Service,
+func NewServer(cfg config.Config, log *slog.Logger, q Queries, authSvc *auth.Service,
+	perms *auth.Permissions, aud audit.ChainStore, alertsSvc *alerts.Service, incSvc *incidents.Service,
 	pbSvc *playbooks.Service, reg *nodes.Registry, eng *engine.Engine, wrk *engine.Worker,
 	intSvc *integrations.Service, fw *integrations.Framework, ntfy *notify.Service) *Server {
 	return &Server{
 		cfg:          cfg,
 		log:          log,
-		pool:         pool,
+		q:            q,
 		authSvc:      authSvc,
 		perms:        perms,
 		audit:        aud,

@@ -30,43 +30,25 @@ func (s *Server) handleGenerateReport(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) executionReport(r *http.Request) string {
-	rows, err := s.pool.Query(r.Context(), `
-		SELECT p.name, count(*) FILTER (WHERE e.status = 'completed'),
-			count(*) FILTER (WHERE e.status IN ('failed','timed_out')),
-			count(*), COALESCE(avg(e.duration_ms), 0)
-		FROM executions e JOIN playbooks p ON p.id = e.playbook_id
-		WHERE e.created_at > now() - interval '30 days'
-		GROUP BY p.name ORDER BY count(*) DESC`)
+	rows, err := s.q.ExecutionReportByPlaybook(r.Context())
 	if err != nil {
 		return "# Execution report\n\nquery failed"
 	}
-	defer rows.Close()
 
 	var b strings.Builder
 	b.WriteString("# Execution report (last 30 days)\n\n")
 	b.WriteString("| Playbook | Completed | Failed | Total | Avg ms |\n|---|---|---|---|---|\n")
-	for rows.Next() {
-		var name string
-		var completed, failed, total int
-		var avg float64
-		if err := rows.Scan(&name, &completed, &failed, &total, &avg); err == nil {
-			fmt.Fprintf(&b, "| %s | %d | %d | %d | %.0f |\n", name, completed, failed, total, avg)
-		}
+	for _, row := range rows {
+		fmt.Fprintf(&b, "| %s | %d | %d | %d | %.0f |\n", row.Playbook, row.Completed, row.Failed, row.Total, row.AvgMs)
 	}
 	b.WriteString("\n_Generated " + time.Now().UTC().Format(time.RFC3339) + " from live execution data._\n")
 	return b.String()
 }
 
 func (s *Server) automationReport(r *http.Request) string {
-	var totalExec, completed, approvals int
-	_ = s.pool.QueryRow(r.Context(), `
-		SELECT count(*), count(*) FILTER (WHERE status = 'completed'),
-			count(*) FILTER (WHERE status = 'waiting_approval')
-		FROM executions WHERE created_at > now() - interval '30 days'`).
-		Scan(&totalExec, &completed, &approvals)
-	var incidents int
-	_ = s.pool.QueryRow(r.Context(), `
-		SELECT count(*) FROM incidents WHERE created_at > now() - interval '30 days'`).Scan(&incidents)
+	totals, _ := s.q.RecentExecutionTotals(r.Context())
+	totalExec, completed, approvals := totals.Total, totals.Completed, totals.Approvals
+	incidents, _ := s.q.RecentIncidentCount(r.Context())
 
 	var b strings.Builder
 	b.WriteString("# Automation effectiveness report (last 30 days)\n\n")
@@ -79,26 +61,16 @@ func (s *Server) automationReport(r *http.Request) string {
 }
 
 func (s *Server) integrationHealthReport(r *http.Request) string {
-	rows, err := s.pool.Query(r.Context(), `
-		SELECT name, mode, COALESCE(last_health_status, 'unknown'),
-			COALESCE(last_health_latency_ms, 0),
-			(SELECT count(*) FROM connector_calls c WHERE c.integration_key = i.key AND c.created_at > now() - interval '24 hours'),
-			(SELECT count(*) FROM connector_calls c WHERE c.integration_key = i.key AND c.created_at > now() - interval '24 hours' AND c.status IN ('error','rate_limited','circuit_open'))
-		FROM integrations i ORDER BY category, name`)
+	rows, err := s.q.IntegrationHealthRows(r.Context())
 	if err != nil {
 		return "# Integration health report\n\nquery failed"
 	}
-	defer rows.Close()
 
 	var b strings.Builder
 	b.WriteString("# Integration health report\n\n")
 	b.WriteString("| Integration | Mode | Health | Latency ms | Calls 24h | Errors 24h |\n|---|---|---|---|---|---|\n")
-	for rows.Next() {
-		var name, mode, health string
-		var latency, calls, errs int
-		if err := rows.Scan(&name, &mode, &health, &latency, &calls, &errs); err == nil {
-			fmt.Fprintf(&b, "| %s | %s | %s | %d | %d | %d |\n", name, mode, health, latency, calls, errs)
-		}
+	for _, row := range rows {
+		fmt.Fprintf(&b, "| %s | %s | %s | %d | %d | %d |\n", row.Name, row.Mode, row.Health, row.LatencyMs, row.Calls24h, row.Errors24h)
 	}
 	b.WriteString("\n_Every external call is rate limited, cached, and logged - secrets never enter payloads._\n")
 	return b.String()

@@ -8,24 +8,22 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/robfig/cron/v3"
 
 	"soar/backend/engine"
 	"soar/backend/nodes"
-	"soar/backend/playbooks"
 )
 
-func seedPhase2(ctx context.Context, pool *pgxpool.Pool, log interface{ Info(string, ...any) }, reg *nodes.Registry) error {
-	var playbooksCount int
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM playbooks`).Scan(&playbooksCount); err != nil {
+func seedPhase2(ctx context.Context, q Queries, log interface{ Info(string, ...any) }, reg *nodes.Registry) error {
+	playbooksCount, err := q.CountPlaybooks(ctx)
+	if err != nil {
 		return err
 	}
 	if playbooksCount > 0 {
 		return nil
 	}
 
-	pbSvc := playbooks.NewService(pool, reg)
+	pbSvc := q.PlaybookService(reg)
 	cronParser := cron.NewParser(cron.Minute | cron.Hour | cron.Dom | cron.Month | cron.Dow | cron.Descriptor)
 
 	// ---- Critical SIEM Alert Triage: parallel branch + condition + real writes ----
@@ -187,11 +185,7 @@ func seedPhase2(ctx context.Context, pool *pgxpool.Pool, log interface{ Info(str
 	if _, err := cronParser.Parse("0 */6 * * *"); err != nil {
 		return fmt.Errorf("bad seed cron: %w", err)
 	}
-	_, err = pool.Exec(ctx, `
-		INSERT INTO scheduled_jobs (name, playbook_id, cron)
-		VALUES ('TI feed sync - MISP', $1, '0 */6 * * *')
-		ON CONFLICT (name) DO NOTHING`, tiSum.ID)
-	if err != nil {
+	if err := q.InsertTIFeedSyncJob(ctx, tiSum.ID); err != nil {
 		return err
 	}
 

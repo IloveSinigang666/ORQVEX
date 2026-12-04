@@ -6,11 +6,8 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/jackc/pgx/v5/pgxpool"
-
 	"soar/backend/engine"
 	"soar/backend/nodes"
-	"soar/backend/playbooks"
 )
 
 type gNode = struct {
@@ -40,16 +37,16 @@ func node(key, typ, label string, cfg string, x, y float32) gNode {
 func edge(s, t string) gEdge      { return gEdge{Source: s, Target: t} }
 func edgeB(s, t, b string) gEdge  { return gEdge{Source: s, Target: t, Branch: &b} }
 
-func seedPhase5(ctx context.Context, pool *pgxpool.Pool, log interface{ Info(string, ...any) }, reg *nodes.Registry) error {
-	var count int
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM playbooks WHERE name = 'Endpoint Isolation - Approval Required'`).Scan(&count); err != nil {
+func seedPhase5(ctx context.Context, q Queries, log interface{ Info(string, ...any) }, reg *nodes.Registry) error {
+	count, err := q.CountEndpointIsolationPlaybook(ctx)
+	if err != nil {
 		return err
 	}
 	if count > 0 {
 		return nil
 	}
 
-	pbSvc := playbooks.NewService(pool, reg)
+	pbSvc := q.PlaybookService(reg)
 	graph := engine.GraphInput{
 		Nodes: []gNode{
 			node("t", "trigger.alert", "Critical EDR alert", `{"severity":"critical"}`, 40, 240),

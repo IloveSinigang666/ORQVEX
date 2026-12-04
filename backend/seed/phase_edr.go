@@ -6,23 +6,20 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/jackc/pgx/v5/pgxpool"
-
 	"soar/backend/engine"
 	"soar/backend/nodes"
-	"soar/backend/playbooks"
 )
 
-func seedPhaseEDR(ctx context.Context, pool *pgxpool.Pool, log interface{ Info(string, ...any) }, reg *nodes.Registry) error {
-	var count int
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM playbooks WHERE name = 'EDR Containment - Aegis Bridge'`).Scan(&count); err != nil {
+func seedPhaseEDR(ctx context.Context, q Queries, log interface{ Info(string, ...any) }, reg *nodes.Registry) error {
+	count, err := q.CountEDRContainmentPlaybook(ctx)
+	if err != nil {
 		return err
 	}
 	if count > 0 {
 		return nil
 	}
 
-	pbSvc := playbooks.NewService(pool, reg)
+	pbSvc := q.PlaybookService(reg)
 	graph := engine.GraphInput{
 		Nodes: []gNode{
 			node("t", "trigger.alert", "EDR detection", `{"severity":"high"}`, 40, 240),

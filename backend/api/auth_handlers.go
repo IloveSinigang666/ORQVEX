@@ -102,18 +102,12 @@ func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
 // ---- users (for assignment dropdowns) ----
 
 func (s *Server) handleListUsers(w http.ResponseWriter, r *http.Request) {
-	pool := s.pool
-	rows, err := pool.Query(r.Context(), `
-		SELECT u.id, u.name, u.email, r.name
-		FROM users u JOIN roles r ON r.id = u.role_id
-		WHERE u.active
-		ORDER BY r.name, u.name`)
+	rows, err := s.q.ListUsers(r.Context())
 	if err != nil {
 		s.log.Error("list users", "err", err)
 		errorJSON(w, http.StatusInternalServerError, "query failed")
 		return
 	}
-	defer rows.Close()
 
 	type userRow struct {
 		ID    string `json:"id"`
@@ -122,13 +116,8 @@ func (s *Server) handleListUsers(w http.ResponseWriter, r *http.Request) {
 		Role  string `json:"role"`
 	}
 	users := []userRow{}
-	for rows.Next() {
-		var u userRow
-		if err := rows.Scan(&u.ID, &u.Name, &u.Email, &u.Role); err != nil {
-			s.log.Error("scan user", "err", err)
-			continue
-		}
-		users = append(users, u)
+	for _, u := range rows {
+		users = append(users, userRow{ID: u.ID, Name: u.Name, Email: u.Email, Role: u.Role})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"items": users})
 }

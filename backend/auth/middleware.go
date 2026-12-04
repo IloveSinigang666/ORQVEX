@@ -8,8 +8,6 @@ import (
 	"strings"
 	"sync"
 	"time"
-
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type ctxKey int
@@ -26,7 +24,7 @@ func FromContext(ctx context.Context) (*Claims, bool) {
 // rarely; this avoids a join on every request while staying correct within
 // a minute of a role edit.
 type Permissions struct {
-	pool  *pgxpool.Pool
+	store Store
 	mu    sync.Mutex
 	cache map[smallintEntry]cacheEntry
 	log   *slog.Logger
@@ -41,8 +39,8 @@ type cacheEntry struct {
 	expiresAt time.Time
 }
 
-func NewPermissions(pool *pgxpool.Pool, log *slog.Logger) *Permissions {
-	return &Permissions{pool: pool, cache: make(map[smallintEntry]cacheEntry), log: log}
+func NewPermissions(store Store, log *slog.Logger) *Permissions {
+	return &Permissions{store: store, cache: make(map[smallintEntry]cacheEntry), log: log}
 }
 
 // Has checks whether a role holds a permission.
@@ -54,24 +52,14 @@ func (p *Permissions) Has(ctx context.Context, role, perm string) bool {
 		return entry.perms[perm]
 	}
 
-	rows, err := p.pool.Query(ctx, `
-		SELECT perm.name
-		FROM roles r
-		JOIN role_permissions rp ON rp.role_id = r.id
-		JOIN permissions perm ON perm.id = rp.permission_id
-		WHERE r.name = $1`, role)
+	names, err := p.store.SelectPermissionNamesForRole(ctx, role)
 	if err != nil {
 		p.log.Error("load role permissions", "role", role, "err", err)
 		return false
 	}
-	defer rows.Close()
 
 	perms := make(map[string]bool)
-	for rows.Next() {
-		var name string
-		if err := rows.Scan(&name); err != nil {
-			continue
-		}
+	for _, name := range names {
 		perms[name] = true
 	}
 

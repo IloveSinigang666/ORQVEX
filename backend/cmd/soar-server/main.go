@@ -49,29 +49,33 @@ func main() {
 	defer pool.Close()
 	log.Info("database ready")
 
-	// Services
-	authSvc := auth.New(cfg.JWTSecret, pool)
-	perms := auth.NewPermissions(pool, log)
+	// Services (each domain behind its Store interface; Postgres impls)
+	authStore := auth.NewStore(pool)
+	authSvc := auth.New(cfg.JWTSecret, authStore)
+	perms := auth.NewPermissions(authStore, log)
 	auditStore := audit.New(pool)
-	alertsSvc := alerts.NewService(pool, cfg.DedupWindow)
-	incSvc := incidents.NewService(pool)
+	alertsSvc := alerts.NewService(alerts.NewPGXStore(pool), cfg.DedupWindow)
+	incSvc := incidents.NewService(incidents.NewPGXStore(pool))
 
 	// Integration framework + connectors (Phase 4)
-	fw := integrations.NewFramework(pool, log)
+	cfgStore := integrations.NewConfigStore(pool)
+	vaultStore := integrations.NewVaultStore(pool)
+	fw := integrations.NewFramework(cfgStore, vaultStore, log)
 	integrations.RegisterAll(fw)
-	intSvc := integrations.NewService(pool, fw)
+	intSvc := integrations.NewService(cfgStore, fw)
 
 	// Node registry with capability adapters.
 	registry := nodes.NewRegistry(&nodes.Deps{
-		Pool:       pool,
-		Incidents:  seed.NodeIncidents{Svc: incSvc},
-		Alerts:     &alertGetter{alertsSvc},
-		Audit:      seed.NodeAudit{Svc: auditStore},
-		Connectors: seed.NodeConnectors{FW: fw},
+		Notifications: nodes.NewNotificationsStore(pool),
+		SimActions:    nodes.NewSimActionsStore(pool),
+		Incidents:     seed.NodeIncidents{Svc: incSvc},
+		Alerts:        &alertGetter{alertsSvc},
+		Audit:         seed.NodeAudit{Svc: auditStore},
+		Connectors:    seed.NodeConnectors{FW: fw},
 	})
 
 	// Engine + workers
-	eng := engine.NewEngine(pool, registry, auditStore, log, 6)
+	eng := engine.NewEngine(engine.NewPgxStore(pool), registry, auditStore, log, 6)
 	rdb := redis.NewClient(&redis.Options{Addr: cfg.RedisAddr})
 	if err := rdb.Ping(ctx).Err(); err != nil {
 	log.Warn("redis unavailable — executions will queue in DB until it returns", "err", err)
@@ -81,9 +85,9 @@ func main() {
 		return worker.Enqueue(ctx, execID)
 	})
 
-	pbSvc := playbooks.NewService(pool, registry)
-	notifySvc := notify.NewService(pool, log)
-	server := api.NewServer(cfg, log, pool, authSvc, perms, auditStore, alertsSvc, incSvc, pbSvc, registry, eng, worker, intSvc, fw, notifySvc)
+	pbSvc := playbooks.NewService(playbooks.NewPGXStore(pool), registry)
+	notifySvc := notify.NewService(notify.NewPGXStore(pool), log)
+	server := api.NewServer(cfg, log, api.NewPGXQueries(pool), authSvc, perms, auditStore, alertsSvc, incSvc, pbSvc, registry, eng, worker, intSvc, fw, notifySvc)
 
 	// Integration config rows (idempotent).
 	if err := intSvc.SeedRows(ctx); err != nil {
@@ -92,7 +96,7 @@ func main() {
 	}
 
 	// Seed (idempotent) - needs the registry for playbook graphs.
-	res, err := seed.Run(ctx, pool, log, struct {
+	res, err := seed.Run(ctx, seed.NewPGXQueries(pool), log, struct {
 		AdminEmail, AdminPassword, IngestSecret string
 	}{cfg.AdminEmail, cfg.AdminPassword, cfg.IngestSecret}, registry)
 	if err != nil {

@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"soar/backend/expr"
 )
@@ -106,11 +105,12 @@ func (l *Logger) Trim(n int) {
 // each node type only documents what it touches; the simulated response
 // nodes never perform external calls by construction.
 type Deps struct {
-	Pool       *pgxpool.Pool
-	Incidents  IncidentService
-	Alerts     AlertService
-	Audit      AuditService
-	Connectors ConnectorService
+	Notifications NotificationsStore
+	SimActions    SimActionsStore
+	Incidents     IncidentService
+	Alerts        AlertService
+	Audit         AuditService
+	Connectors    ConnectorService
 }
 
 // ConnectorService routes node calls through the integration framework
@@ -153,8 +153,8 @@ type Registry struct {
 	deps *Deps
 }
 
-func NewDeps(pool *pgxpool.Pool, inc IncidentService, alerts AlertService, audit AuditService) *Deps {
-	return &Deps{Pool: pool, Incidents: inc, Alerts: alerts, Audit: audit}
+func NewDeps(inc IncidentService, alerts AlertService, audit AuditService) *Deps {
+	return &Deps{Incidents: inc, Alerts: alerts, Audit: audit}
 }
 
 func NewRegistry(deps *Deps) *Registry {

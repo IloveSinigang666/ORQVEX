@@ -13,8 +13,6 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -33,11 +31,11 @@ type Claims struct {
 
 type Service struct {
 	secret []byte
-	pool   *pgxpool.Pool
+	store  Store
 }
 
-func New(secret string, pool *pgxpool.Pool) *Service {
-	return &Service{secret: []byte(secret), pool: pool}
+func New(secret string, store Store) *Service {
+	return &Service{secret: []byte(secret), store: store}
 }
 
 func HashPassword(password string) (string, error) {
@@ -63,34 +61,22 @@ func (s *Service) sign(claims Claims) (string, error) {
 // Login validates credentials and returns an access token plus a rotating
 // refresh token (persisted as a SHA-256 hash for revocation).
 func (s *Service) Login(ctx context.Context, email, password string) (access, refresh string, userID uuid.UUID, name, role string, err error) {
-	var (
-		id       uuid.UUID
-		hash     string
-		active   bool
-		userName string
-		roleName string
-	)
-	err = s.pool.QueryRow(ctx, `
-		SELECT u.id, u.password_hash, u.active, u.name, r.name
-		FROM users u JOIN roles r ON r.id = u.role_id
-		WHERE lower(u.email) = lower($1)`, email).Scan(&id, &hash, &active, &userName, &roleName)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return "", "", uuid.Nil, "", "", ErrInvalidCredentials
-	}
+	cred, err := s.store.SelectUserForLogin(ctx, email)
 	if err != nil {
+		// Unknown email arrives as ErrInvalidCredentials (store not-found).
 		return "", "", uuid.Nil, "", "", err
 	}
-	if !active {
+	if !cred.Active {
 		return "", "", uuid.Nil, "", "", ErrAccountDisabled
 	}
-	if !CheckPassword(hash, password) {
+	if !CheckPassword(cred.PasswordHash, password) {
 		return "", "", uuid.Nil, "", "", ErrInvalidCredentials
 	}
 
 	access, err = s.sign(Claims{
-		UserID: id.String(), Name: userName, Role: roleName, Typ: "access",
+		UserID: cred.ID.String(), Name: cred.Name, Role: cred.Role, Typ: "access",
 		RegisteredClaims: jwt.RegisteredClaims{
-			Subject:   id.String(),
+			Subject:   cred.ID.String(),
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(AccessTokenTTL)),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
 		},
@@ -101,70 +87,43 @@ func (s *Service) Login(ctx context.Context, email, password string) (access, re
 
 	refresh = randomToken()
 	sum := sha256.Sum256([]byte(refresh))
-	_, err = s.pool.Exec(ctx, `
-		INSERT INTO sessions (user_id, refresh_token_hash, expires_at)
-		VALUES ($1, $2, $3)`, id, hex.EncodeToString(sum[:]), time.Now().Add(RefreshTokenTTL))
-	if err != nil {
+	if err := s.store.InsertSession(ctx, cred.ID, hex.EncodeToString(sum[:]), time.Now().Add(RefreshTokenTTL)); err != nil {
 		return "", "", uuid.Nil, "", "", err
 	}
 
-	_, err = s.pool.Exec(ctx, `UPDATE users SET last_active_at = now() WHERE id = $1`, id)
-	if err != nil {
+	if err := s.store.UpdateUserLastActive(ctx, cred.ID); err != nil {
 		return "", "", uuid.Nil, "", "", err
 	}
-	return access, refresh, id, userName, roleName, nil
+	return access, refresh, cred.ID, cred.Name, cred.Role, nil
 }
 
 // Refresh rotates the refresh token and issues a new access token.
 func (s *Service) Refresh(ctx context.Context, refreshToken string) (access, newRefresh string, userID uuid.UUID, name, role string, err error) {
 	sum := sha256.Sum256([]byte(refreshToken))
-	var (
-		sessionID uuid.UUID
-		id        uuid.UUID
-		userName  string
-		roleName  string
-		active    bool
-	)
-	err = s.pool.QueryRow(ctx, `
-		SELECT se.id, u.id, u.name, r.name, u.active
-		FROM sessions se
-		JOIN users u ON u.id = se.user_id
-		JOIN roles r ON r.id = u.role_id
-		WHERE se.refresh_token_hash = $1
-		  AND se.expires_at > now()
-		  AND se.revoked_at IS NULL`, hex.EncodeToString(sum[:])).
-		Scan(&sessionID, &id, &userName, &roleName, &active)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return "", "", uuid.Nil, "", "", ErrInvalidSession
-	}
+	se, err := s.store.SelectSessionByRefreshHash(ctx, hex.EncodeToString(sum[:]))
 	if err != nil {
+		// Unknown/expired/revoked session arrives as ErrInvalidSession
+		// (store not-found).
 		return "", "", uuid.Nil, "", "", err
 	}
-	if !active {
+	if !se.Active {
 		return "", "", uuid.Nil, "", "", ErrAccountDisabled
 	}
 
 	// Rotate: revoke old session, issue a new refresh token.
 	newRefresh = randomToken()
 	nsum := sha256.Sum256([]byte(newRefresh))
-	err = s.pool.QueryRow(ctx, `
-		UPDATE sessions SET revoked_at = now()
-		WHERE id = $1
-		RETURNING id`, sessionID).Scan(&sessionID)
-	if err != nil {
+	if err := s.store.RevokeSessionByID(ctx, se.SessionID); err != nil {
 		return "", "", uuid.Nil, "", "", err
 	}
-	_, err = s.pool.Exec(ctx, `
-		INSERT INTO sessions (user_id, refresh_token_hash, expires_at)
-		VALUES ($1, $2, $3)`, id, hex.EncodeToString(nsum[:]), time.Now().Add(RefreshTokenTTL))
-	if err != nil {
+	if err := s.store.InsertSession(ctx, se.UserID, hex.EncodeToString(nsum[:]), time.Now().Add(RefreshTokenTTL)); err != nil {
 		return "", "", uuid.Nil, "", "", err
 	}
 
 	access, err = s.sign(Claims{
-		UserID: id.String(), Name: userName, Role: roleName, Typ: "access",
+		UserID: se.UserID.String(), Name: se.Name, Role: se.Role, Typ: "access",
 		RegisteredClaims: jwt.RegisteredClaims{
-			Subject:   id.String(),
+			Subject:   se.UserID.String(),
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(AccessTokenTTL)),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
 		},
@@ -172,16 +131,13 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string) (access, new
 	if err != nil {
 		return "", "", uuid.Nil, "", "", err
 	}
-	return access, newRefresh, id, userName, roleName, nil
+	return access, newRefresh, se.UserID, se.Name, se.Role, nil
 }
 
 // Logout revokes the session the refresh token belongs to.
 func (s *Service) Logout(ctx context.Context, refreshToken string) error {
 	sum := sha256.Sum256([]byte(refreshToken))
-	_, err := s.pool.Exec(ctx, `
-		UPDATE sessions SET revoked_at = now()
-		WHERE refresh_token_hash = $1 AND revoked_at IS NULL`, hex.EncodeToString(sum[:]))
-	return err
+	return s.store.RevokeSessionByRefreshHash(ctx, hex.EncodeToString(sum[:]))
 }
 
 // Verify parses an access token and returns its claims.

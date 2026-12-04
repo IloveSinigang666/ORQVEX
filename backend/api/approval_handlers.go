@@ -16,42 +16,36 @@ func (s *Server) handleListApprovals(w http.ResponseWriter, r *http.Request) {
 	if state != "all" {
 		stateParam = &state
 	}
-	rows, err := s.pool.Query(r.Context(), `
-		SELECT a.id, a.action, a.detail, a.severity, a.playbook_name, a.execution_id,
-			a.alert_ref, a.state, a.requested_at, a.expires_at,
-			COALESCE(a.decided_by_name, ''), a.decided_at, COALESCE(a.comment, '')
-		FROM approval_requests a
-		WHERE ($1::text IS NULL OR a.state = $1)
-		ORDER BY a.requested_at DESC LIMIT 100`, stateParam)
+	rows, err := s.q.ListApprovals(r.Context(), stateParam)
 	if err != nil {
 		s.log.Error("list approvals", "err", err)
 		errorJSON(w, http.StatusInternalServerError, "query failed")
 		return
 	}
-	defer rows.Close()
 
 	type approvalRow struct {
-		ID           string     `json:"id"`
-		Action       string     `json:"action"`
-		Detail       string     `json:"detail"`
-		Severity     string     `json:"severity"`
-		Playbook     string     `json:"playbookName"`
-		ExecutionID  string     `json:"executionId"`
-		AlertRef     *string    `json:"alertRef"`
-		State        string     `json:"state"`
-		RequestedAt  time.Time  `json:"requestedAt"`
-		ExpiresAt    time.Time  `json:"expiresAt"`
-		DecidedBy    string     `json:"decidedBy"`
-		DecidedAt    *time.Time `json:"decidedAt"`
-		Comment      string     `json:"comment"`
+		ID          string     `json:"id"`
+		Action      string     `json:"action"`
+		Detail      string     `json:"detail"`
+		Severity    string     `json:"severity"`
+		Playbook    string     `json:"playbookName"`
+		ExecutionID string     `json:"executionId"`
+		AlertRef    *string    `json:"alertRef"`
+		State       string     `json:"state"`
+		RequestedAt time.Time  `json:"requestedAt"`
+		ExpiresAt   time.Time  `json:"expiresAt"`
+		DecidedBy   string     `json:"decidedBy"`
+		DecidedAt   *time.Time `json:"decidedAt"`
+		Comment     string     `json:"comment"`
 	}
 	items := []approvalRow{}
-	for rows.Next() {
-		var a approvalRow
-		if err := rows.Scan(&a.ID, &a.Action, &a.Detail, &a.Severity, &a.Playbook, &a.ExecutionID,
-			&a.AlertRef, &a.State, &a.RequestedAt, &a.ExpiresAt, &a.DecidedBy, &a.DecidedAt, &a.Comment); err == nil {
-			items = append(items, a)
-		}
+	for _, a := range rows {
+		items = append(items, approvalRow{
+			ID: a.ID, Action: a.Action, Detail: a.Detail, Severity: a.Severity,
+			Playbook: a.Playbook, ExecutionID: a.ExecutionID, AlertRef: a.AlertRef,
+			State: a.State, RequestedAt: a.RequestedAt, ExpiresAt: a.ExpiresAt,
+			DecidedBy: a.DecidedBy, DecidedAt: a.DecidedAt, Comment: a.Comment,
+		})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"items": items})
 }

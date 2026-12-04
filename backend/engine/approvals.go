@@ -43,54 +43,25 @@ func (e *Engine) PauseForApproval(ctx context.Context, rs *runState, key string,
 	action := fmt.Sprintf("Approve continuation of %s", rs.execPlaybookName)
 	detail := fmt.Sprintf("Execution %s paused at node %q. Review before the run continues.", rs.exec.ID, cn.Label)
 
-	tx, err := e.pool.Begin(ctx)
+	p := ApprovalPause{
+		ExecID:       rs.exec.ID,
+		NodeKey:      key,
+		NodeType:     cn.Type,
+		NodeLabel:    cn.Label,
+		Attempt:      attempt,
+		Input:        marshalOrEmpty(e.collectInputs(rs, key)),
+		Logs:         marshalLogs([]nodes.LogLine{{TS: time.Now().UTC(), Msg: "approval gate opened - execution paused", Level: "warn"}}),
+		Action:       action,
+		Detail:       detail,
+		PlaybookName: rs.execPlaybookName,
+		AlertRef:     alertIDStr,
+		TTLHours:     ttl,
+		Roles:        []string{"approver", "admin"},
+		NotifyBody:   action + " - expires in " + fmt.Sprintf("%.0fh", ttl),
+	}
+	approvalID, err := e.store.PauseForApproval(ctx, p)
 	if err != nil {
-		e.log.Error("approval pause: begin", "err", err)
-		return "failed", err
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
-
-	// Node row: waiting_approval (attempt preserved).
-	if _, err = tx.Exec(ctx, `
-		INSERT INTO node_executions (execution_id, node_key, node_type, label, attempt, status, started_at, input, logs)
-		VALUES ($1, $2, $3, $4, $5, 'waiting_approval', now(), $6, $7)
-		ON CONFLICT (execution_id, node_key, attempt) DO UPDATE SET status = 'waiting_approval', started_at = now()`,
-		rs.exec.ID, key, cn.Type, cn.Label, attempt, marshalOrEmpty(e.collectInputs(rs, key)),
-		marshalLogs([]nodes.LogLine{{TS: time.Now().UTC(), Msg: "approval gate opened - execution paused", Level: "warn"}})); err != nil {
-		e.log.Error("approval pause: node row", "err", err)
-		return "failed", err
-	}
-
-	// Approval request.
-	var approvalID uuid.UUID
-	if err = tx.QueryRow(ctx, `
-		INSERT INTO approval_requests (execution_id, node_key, action, detail, severity, playbook_name, alert_ref, expires_at)
-		VALUES ($1, $2, $3, $4, $5, $6, NULLIF($7, ''), now() + make_interval(hours => $8))
-		RETURNING id`,
-		rs.exec.ID, key, action, detail, "high", rs.execPlaybookName, alertIDStr, ttl).Scan(&approvalID); err != nil {
-		e.log.Error("approval pause: request row", "err", err)
-		return "failed", err
-	}
-
-	// Notify approver roles.
-	for _, role := range []string{"approver", "admin"} {
-		if _, err := tx.Exec(ctx, `
-			INSERT INTO notifications (role_target, title, body, kind)
-			VALUES ($1, 'Approval required', $2, 'approval')`, role, action+" - expires in "+fmt.Sprintf("%.0fh", ttl)); err != nil {
-			e.log.Error("approval pause: notify", "err", err, "role", role)
-			return "failed", err
-		}
-	}
-
-	// Execution: waiting_approval.
-	if _, err := tx.Exec(ctx, `
-		UPDATE executions SET status = 'waiting_approval', lease_owner = NULL, lease_expires_at = NULL
-		WHERE id = $1`, rs.exec.ID); err != nil {
-		e.log.Error("approval pause: exec status", "err", err)
-		return "failed", err
-	}
-	if err := tx.Commit(ctx); err != nil {
-		e.log.Error("approval pause: commit", "err", err)
+		e.log.Error("approval pause", "err", err)
 		return "failed", err
 	}
 
@@ -102,75 +73,39 @@ func (e *Engine) PauseForApproval(ctx context.Context, rs *runState, key string,
 // DecideApproval applies an approval decision: approved resumes the execution
 // (node succeeded with decision output); rejected cancels the run.
 func (e *Engine) DecideApproval(ctx context.Context, approvalID uuid.UUID, decision, comment, deciderName string, deciderID *uuid.UUID) error {
-	var execID uuid.UUID
-	var nodeKey string
-	var state string
-	err := e.pool.QueryRow(ctx, `
-		SELECT execution_id, node_key, state FROM approval_requests WHERE id = $1`, approvalID).
-		Scan(&execID, &nodeKey, &state)
+	target, err := e.store.GetApprovalTarget(ctx, approvalID)
 	if err != nil {
 		return err
 	}
-	if state != "pending" {
-		return fmt.Errorf("approval already %s", state)
+	if target.State != "pending" {
+		return fmt.Errorf("approval already %s", target.State)
 	}
 
-	tx, err := e.pool.Begin(ctx)
-	if err != nil {
-		return err
+	d := ApprovalDecision{
+		ApprovalID:  approvalID,
+		Decision:    decision,
+		ExecID:      target.ExecID,
+		NodeKey:     target.NodeKey,
+		DeciderID:   deciderID,
+		DeciderName: deciderName,
+		Comment:     comment,
+		RejectError: "rejected by " + deciderName,
 	}
-	defer func() { _ = tx.Rollback(ctx) }()
-
-	if _, err := tx.Exec(ctx, `
-		UPDATE approval_requests SET state = $2, decided_by = $3, decided_by_name = $4, decided_at = now(), comment = $5
-		WHERE id = $1 AND state = 'pending'`, approvalID, decision, deciderID, deciderName, comment); err != nil {
-		return err
-	}
-
 	switch decision {
 	case "approved":
-		if _, err := tx.Exec(ctx, `
-			UPDATE node_executions
-			SET status = 'succeeded', ended_at = now(), output = $3,
-			    logs = logs || $4::jsonb
-			WHERE execution_id = $1 AND node_key = $2 AND status = 'waiting_approval'`,
-			execID, nodeKey,
-			marshalOrEmpty(map[string]any{"decision": "approved", "approvedBy": deciderName}),
-			marshalLogs([]nodes.LogLine{{TS: time.Now().UTC(), Msg: "approved by " + deciderName + " - resuming", Level: "info"}})); err != nil {
-			return err
-		}
-		if _, err := tx.Exec(ctx, `
-			UPDATE executions SET status = 'queued', lease_owner = NULL, lease_expires_at = NULL
-			WHERE id = $1 AND status = 'waiting_approval'`, execID); err != nil {
-			return err
-		}
-		if _, err := tx.Exec(ctx, `
-			INSERT INTO notifications (role_target, title, body, kind)
-			VALUES ('analyst', 'Approval granted', $1, 'approval')`, deciderName+" approved: "+deciderName); err != nil {
-			return err
-		}
+		d.ApprovedOutput = marshalOrEmpty(map[string]any{"decision": "approved", "approvedBy": deciderName})
+		d.ApprovedLog = marshalLogs([]nodes.LogLine{{TS: time.Now().UTC(), Msg: "approved by " + deciderName + " - resuming", Level: "info"}})
+		d.GrantedNotifyBody = deciderName + " approved: " + deciderName
 	case "rejected":
-		if _, err := tx.Exec(ctx, `
-			UPDATE node_executions SET status = 'cancelled', ended_at = now(),
-			    logs = logs || $3::jsonb
-			WHERE execution_id = $1 AND node_key = $2 AND status = 'waiting_approval'`,
-			execID, nodeKey,
-			marshalLogs([]nodes.LogLine{{TS: time.Now().UTC(), Msg: "rejected by " + deciderName + " - execution halted", Level: "error"}})); err != nil {
-			return err
-		}
-		if _, err := tx.Exec(ctx, `
-			UPDATE executions SET status = 'cancelled', ended_at = now(), error = $2
-			WHERE id = $1 AND status = 'waiting_approval'`, execID, "rejected by "+deciderName); err != nil {
-			return err
-		}
+		d.RejectedLog = marshalLogs([]nodes.LogLine{{TS: time.Now().UTC(), Msg: "rejected by " + deciderName + " - execution halted", Level: "error"}})
 	}
-	if err := tx.Commit(ctx); err != nil {
+	if err := e.store.DecideApproval(ctx, d); err != nil {
 		return err
 	}
 
 	if decision == "approved" {
 		// Re-enqueue for the workers.
-		if err := e.enqueue(ctx, execID); err != nil {
+		if err := e.enqueue(ctx, target.ExecID); err != nil {
 			return err
 		}
 	}
@@ -181,43 +116,20 @@ func (e *Engine) DecideApproval(ctx context.Context, approvalID uuid.UUID, decis
 // ExpireApprovals marks overdue approvals and fails their executions with an
 // escalation notification to admins.
 func (e *Engine) ExpireApprovals(ctx context.Context) (int, error) {
-	rows, err := e.pool.Query(ctx, `
-		UPDATE approval_requests SET state = 'expired'
-		WHERE state = 'pending' AND expires_at < now()
-		RETURNING id, execution_id, node_key, action`)
+	list, err := e.store.ExpireApprovalRequests(ctx)
 	if err != nil {
 		return 0, err
 	}
-	type expired struct {
-		id      uuid.UUID
-		execID  uuid.UUID
-		nodeKey string
-		action  string
-	}
-	var list []expired
-	for rows.Next() {
-		var x expired
-		if err := rows.Scan(&x.id, &x.execID, &x.nodeKey, &x.action); err == nil {
-			list = append(list, x)
-		}
-	}
-	rows.Close()
 
 	for _, x := range list {
-		if _, err := e.pool.Exec(ctx, `
-			UPDATE node_executions SET status = 'cancelled', ended_at = now(), error = 'approval expired'
-			WHERE execution_id = $1 AND node_key = $2 AND status = 'waiting_approval'`, x.execID, x.nodeKey); err != nil {
+		if err := e.store.FailExpiredApprovalNode(ctx, x.ExecID, x.NodeKey); err != nil {
 			continue
 		}
-		if _, err := e.pool.Exec(ctx, `
-			UPDATE executions SET status = 'failed', ended_at = now(), error = 'approval expired - escalated to admin'
-			WHERE id = $1 AND status = 'waiting_approval'`, x.execID); err != nil {
+		if err := e.store.FailExpiredApprovalExec(ctx, x.ExecID); err != nil {
 			continue
 		}
-		_, _ = e.pool.Exec(ctx, `
-			INSERT INTO notifications (role_target, title, body, kind)
-			VALUES ('admin', 'Approval expired - escalated', $1, 'approval')`, "No decision on: "+x.action)
-		e.log.Warn("approval expired", "approval", x.id, "exec", x.execID)
+		_ = e.store.NotifyAdminApprovalExpired(ctx, "No decision on: "+x.Action)
+		e.log.Warn("approval expired", "approval", x.ID, "exec", x.ExecID)
 	}
 	return len(list), nil
 }
