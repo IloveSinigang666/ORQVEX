@@ -80,7 +80,7 @@ func main() {
 	if err := rdb.Ping(ctx).Err(); err != nil {
 	log.Warn("redis unavailable — executions will queue in DB until it returns", "err", err)
 	}
-	worker := engine.NewWorker(eng, rdb, log)
+	worker := engine.NewWorker(eng, engine.NewRedisQueue(rdb, log), log)
 	eng.SetEnqueuer(func(ctx context.Context, execID uuid.UUID) error {
 		return worker.Enqueue(ctx, execID)
 	})
