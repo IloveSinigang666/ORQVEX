@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"sort"
 
-	"soar/backend/internal/nodes"
+	"soar/backend/nodes"
 )
 
 type CompiledNode struct {

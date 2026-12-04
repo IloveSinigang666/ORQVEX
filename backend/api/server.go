@@ -8,16 +8,16 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"soar/backend/internal/alerts"
-	"soar/backend/internal/audit"
-	"soar/backend/internal/auth"
-	"soar/backend/internal/config"
-	"soar/backend/internal/engine"
-	"soar/backend/internal/incidents"
-	"soar/backend/internal/integrations"
-	"soar/backend/internal/nodes"
-	"soar/backend/internal/notify"
-	"soar/backend/internal/playbooks"
+	"soar/backend/alerts"
+	"soar/backend/audit"
+	"soar/backend/auth"
+	"soar/backend/config"
+	"soar/backend/engine"
+	"soar/backend/incidents"
+	"soar/backend/integrations"
+	"soar/backend/nodes"
+	"soar/backend/notify"
+	"soar/backend/playbooks"
 )
 
 type Server struct {

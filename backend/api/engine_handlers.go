@@ -11,8 +11,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"soar/backend/internal/engine"
-	"soar/backend/internal/playbooks"
+	"soar/backend/engine"
+	"soar/backend/playbooks"
 )
 
 // ---- playbooks ----

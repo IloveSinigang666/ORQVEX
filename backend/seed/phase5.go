@@ -8,9 +8,9 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"soar/backend/internal/engine"
-	"soar/backend/internal/nodes"
-	"soar/backend/internal/playbooks"
+	"soar/backend/engine"
+	"soar/backend/nodes"
+	"soar/backend/playbooks"
 )
 
 type gNode = struct {

@@ -10,7 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"soar/backend/internal/nodes"
+	"soar/backend/nodes"
 )
 
 // PauseForApproval parks a running execution: the approval node is persisted

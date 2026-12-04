@@ -10,7 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"soar/backend/internal/auth"
+	"soar/backend/auth"
 )
 
 var channelKinds = map[string]bool{"discord": true, "slack": true, "generic": true}

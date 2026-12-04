@@ -4,8 +4,8 @@ package seed
 import (
 	"context"
 
-	"soar/backend/internal/integrations"
-	"soar/backend/internal/nodes"
+	"soar/backend/integrations"
+	"soar/backend/nodes"
 )
 
 type NodeConnectors struct{ FW *integrations.Framework }

@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"soar/backend/internal/expr"
+	"soar/backend/expr"
 )
 
 // All condition nodes return {"branch": "true"|"false"} — the engine reads

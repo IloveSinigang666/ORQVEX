@@ -12,7 +12,7 @@ import (
 	"net/http"
 	"strings"
 
-	"soar/backend/internal/seed"
+	"soar/backend/seed"
 )
 
 var resetTables = []string{

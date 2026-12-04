@@ -1,0 +1,18 @@
+Phase 1a (step 1): promote shared packages to public paths
+
+Go internal/ packages cannot be imported across modules (quality rule);
+the desktop service module (soar/service) must import the API router,
+engine, connectors, normalization and audit logic. Promote every shared
+package from backend/internal/X to backend/X:
+
+  alerts api audit auth config engine expr incidents integrations
+  logging nodes notify playbooks seed
+
+- git mv only; zero code changes inside the packages.
+- Import rewrite soar/backend/internal/<pkg> -> soar/backend/<pkg> across
+  all .go files (lookahead keeps internal/db).
+- backend/internal/db (the pgx migration runner + SQL migrations) stays
+  internal: it is Postgres/lab-only and imported solely by
+  cmd/soar-server.
+
+Gates: go build ./... OK; go test ./... (engine, expr) OK.

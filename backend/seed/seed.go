@@ -12,8 +12,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/crypto/bcrypt"
 
-	"soar/backend/internal/alerts"
-	"soar/backend/internal/nodes"
+	"soar/backend/alerts"
+	"soar/backend/nodes"
 )
 
 var rolePermissions = map[string][]string{

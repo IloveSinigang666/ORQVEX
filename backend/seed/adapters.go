@@ -11,8 +11,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"soar/backend/internal/audit"
-	"soar/backend/internal/incidents"
+	"soar/backend/audit"
+	"soar/backend/incidents"
 )
 
 // NodeIncidents adapts incidents.Service to nodes.IncidentService.

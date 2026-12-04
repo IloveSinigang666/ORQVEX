@@ -16,8 +16,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"soar/backend/internal/audit"
-	"soar/backend/internal/nodes"
+	"soar/backend/audit"
+	"soar/backend/nodes"
 )
 
 func (e *Engine) enqueue(ctx context.Context, execID uuid.UUID) error {
