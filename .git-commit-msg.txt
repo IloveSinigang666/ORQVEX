@@ -1,0 +1,39 @@
+Phase 3: EDR bridge verified end to end + service-token auth (decision D4)
+
+The Aegis EDR loop is fully live on the desktop: detections PUSH into the
+loopback-only ingest listener with the bare X-Aegis-Signature scheme, and
+containment playbooks call back into the EDR using a settings-managed
+service token instead of an email:password login.
+
+SOAR side:
+- integrations/connectors.go — aegisClient.jwt accepts a bare API token
+  (no ':' in the credential => used directly as the bearer, cached;
+  empty credential rejected; email:password login path unchanged and
+  still preferred when configured). Unit-tested
+  (TestAegisBareTokenCredential).
+- service/gate/gate3_test.go — desktop gate: critical EDR detection posted
+  through 127.0.0.1 ingest -> normalized alert -> 'EDR Containment -
+  Aegis Bridge' fanout -> run completes -> the edr.isolate_host node
+  succeeded with a pending_approval PROPOSAL in its output (the EDR keeps
+  its approve-first policy) -> aegis-edr connector health = healthy.
+- gate2 struct fix: executions list items expose playbookName (and node
+  output) — assertions now read the real wire shape.
+
+EDR side (sibling repo, coordinated change — backend builds/vets/tests
+green; service module has PRE-EXISTING in-flight detect/behavioral.go WIP
+from its own line of work, untouched by this change):
+- backend/internal/config: AEGIS_API_TOKEN env (empty = disabled).
+- backend/internal/api/serviceuser.go (new): the static token
+  authenticates as the dedicated svc-soar@aegis.local service account
+  (role analyst) so RBAC stays in the path; provisioning is on demand;
+  runtime-settable token for the desktop settings storage.
+- backend/internal/api/middleware.go: requireAuth checks the API token
+  (constant-time) before JWT verification.
+- backend/cmd/aegis-api: provisions the service user when the token is
+  configured.
+- service/internal/api: GET /api/token + POST /api/token/rotate —
+  DPAPI-encrypted setting 'api-token', armed at boot (InitAPIToken);
+  same trust model as the existing API credential.
+
+Gate: TestGate3EDRDetectionToContainmentProposal PASSED; service +
+backend suites green; e2e (pipe + ingest) green.
