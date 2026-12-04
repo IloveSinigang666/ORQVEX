@@ -222,19 +222,20 @@ type playbookSummary struct {
 }
 
 type nodeRun struct {
-	NodeKey string `json:"nodeKey"`
-	Status  string `json:"status"`
-	Attempt int    `json:"attempt"`
+	NodeKey string          `json:"nodeKey"`
+	Status  string          `json:"status"`
+	Attempt int             `json:"attempt"`
+	Output  json.RawMessage `json:"output"`
 }
 
 type execution struct {
-	ID          string    `json:"id"`
-	Status      string    `json:"status"`
-	Trigger     string    `json:"trigger"`
-	DurationMs  int       `json:"durationMs"`
-	NodeRuns    []nodeRun `json:"nodeRuns"`
-	PlaybookID  string    `json:"playbookId"`
-	Playbook    string    `json:"playbook"`
+	ID           string    `json:"id"`
+	Status       string    `json:"status"`
+	Trigger      string    `json:"trigger"`
+	DurationMs   int       `json:"durationMs"`
+	NodeRuns     []nodeRun `json:"nodeRuns"`
+	PlaybookID   string    `json:"playbookId"`
+	PlaybookName string    `json:"playbookName"`
 }
 
 func findPlaybook(t *testing.T, h *harness, name string) playbookSummary {

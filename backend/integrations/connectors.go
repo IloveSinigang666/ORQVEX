@@ -246,9 +246,11 @@ func postDiscord(ctx context.Context, baseURL string, p map[string]any) (map[str
 }
 
 // aegisClient talks to the Aegis EDR API (the native Windows app's embedded
-// server). The vault credential is "email:password"; the JWT is cached for 50
-// minutes. baseURL comes from the integration row (set per environment on the
-// Integrations page — the EDR is not bound to a fixed host/port).
+// server). The vault credential is either "email:password" (JWT fetched via
+// POST /api/auth/login, cached for 50 minutes) or a bare API token issued in
+// the EDR's settings — used directly as the bearer, no login round-trip.
+// baseURL comes from the integration row (set per environment on the
+// Integrations page - the EDR is not bound to a fixed host/port).
 type aegisClient struct {
 	mu    sync.Mutex
 	token string
@@ -261,9 +263,18 @@ func (c *aegisClient) jwt(ctx context.Context, baseURL, secret string) (string, 
 	if c.token != "" && time.Now().Before(c.exp) {
 		return c.token, nil
 	}
+	// Bare token credential (service token): used directly, never expired
+	// by this client — the EDR revokes/rotates it in its settings.
+	if !strings.Contains(secret, ":") {
+		if strings.TrimSpace(secret) == "" {
+			return "", fmt.Errorf("aegis-edr credential is empty")
+		}
+		c.token, c.exp = strings.TrimSpace(secret), time.Now().Add(50*time.Minute)
+		return c.token, nil
+	}
 	email, pass, ok := strings.Cut(secret, ":")
 	if !ok || email == "" || pass == "" {
-		return "", fmt.Errorf("aegis-edr credential must be email:password")
+		return "", fmt.Errorf("aegis-edr credential must be email:password or a bare API token")
 	}
 	body, _ := json.Marshal(map[string]string{"email": email, "password": pass})
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, baseURL+"/api/auth/login", bytes.NewReader(body))
