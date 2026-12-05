@@ -1,9 +1,9 @@
-@import "tailwindcss";
+﻿@import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ============================================================================
-   SOAR design system — tokens
+   SOAR design system - tokens
    60-30-10: dominant neutral background, secondary surfaces, indigo accent.
    ========================================================================= */
 
@@ -62,7 +62,7 @@
   --shadow-pop: 0 4px 10px -2px rgba(16, 24, 40, 0.08), 0 16px 40px -8px rgba(16, 24, 40, 0.18);
   --shadow-overlay: 0 24px 64px -12px rgba(16, 24, 40, 0.28);
 
-  /* semantic — critical / high / medium / low / success / neutral */
+  /* semantic - critical / high / medium / low / success / neutral */
   --sev-critical: #DC2626;  --sev-critical-fg: #B42318;  --sev-critical-bg: #FEF1F0;  --sev-critical-border: #F5C6C2;
   --sev-warning: #EA580C;   --sev-warning-fg: #B93815;   --sev-warning-bg: #FEF0E7;   --sev-warning-border: #F6CDB2;
   --sev-pending: #CA8A04;   --sev-pending-fg: #946800;   --sev-pending-bg: #FBF3DF;   --sev-pending-border: #EDDCA8;
@@ -71,7 +71,7 @@
   --sev-neutral: #64748B;   --sev-neutral-fg: #4B5565;   --sev-neutral-bg: #EEF0F4;   --sev-neutral-border: #D5DAE2;
 }
 
-/* ---- Dark theme — deep, quiet, professional (reference-calibrated) ---- */
+/* ---- Dark theme - deep, quiet, professional (reference-calibrated) ---- */
 .dark {
   color-scheme: dark;
   --outer: #0C0D10;
@@ -129,7 +129,7 @@ body {
     var(--outer);
 }
 
-/* Faint diagonal hatch on the outer viewport — visible only in the margins
+/* Faint diagonal hatch on the outer viewport - visible only in the margins
    around the floating shell. Static, ~2% opacity, theme-aware. */
 body::before {
   content: '';
@@ -189,7 +189,7 @@ body::before {
 .group:hover .nav-tooltip,
 .group:focus-within .nav-tooltip { opacity: 1; }
 
-/* Technical identifiers — mono, slightly smaller, muted (§7) */
+/* Technical identifiers - mono, slightly smaller, muted (§7) */
 .id-mono {
   font-family: var(--font-mono);
   font-size: 12px;
@@ -243,7 +243,7 @@ body::before {
 }
 
 /* ============================================================================
-   Glassmorphism — selective, subtle (§4)
+   Glassmorphism - selective, subtle (§4)
    ========================================================================= */
 
 /* Header / sidebar surfaces */
@@ -350,7 +350,7 @@ body::before {
 }
 
 /* ============================================================================
-   Motion (§14) — short, restrained, reduced-motion aware
+   Motion (§14) - short, restrained, reduced-motion aware
    ========================================================================= */
 
 @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
@@ -385,7 +385,7 @@ body::before {
 }
 
 /* ============================================================================
-   Theme switch — circular reveal from the toggle (View Transitions)
+   Theme switch - circular reveal from the toggle (View Transitions)
    The JS drives clip-path on ::view-transition-new(root); here we just remove
    the default crossfade and layer the two snapshots.
    ========================================================================= */
@@ -407,7 +407,7 @@ body::before {
 }
 
 /* ============================================================================
-   React Flow — neutral canvas, dot grid, quiet edges (§13)
+   React Flow - neutral canvas, dot grid, quiet edges (§13)
    ========================================================================= */
 
 .react-flow { background: transparent; }
@@ -445,6 +445,6 @@ body::before {
 
 .react-flow__connection-path { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 4 3; }
 
-/* Simulation indicator — soft, not neon */
+/* Simulation indicator - soft, not neon */
 @keyframes node-pulse { 0%,100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 30%, transparent); } 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 10%, transparent); } }
 .node-running { animation: node-pulse 1.4s ease-in-out infinite; }

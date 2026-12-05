@@ -1,5 +1,5 @@
-// Package api wires HTTP routes to services. Routing uses the stdlib mux
-// (Go 1.22+ method + wildcard patterns) — no third-party router.
+﻿// Package api wires HTTP routes to services. Routing uses the stdlib mux
+// (Go 1.22+ method + wildcard patterns) - no third-party router.
 package api
 
 import (
@@ -78,7 +78,7 @@ func (s *Server) Handler() http.Handler {
 	// Users (names for assignment dropdowns)
 	mux.HandleFunc("GET /api/v1/users", s.requireAuth(s.handleListUsers))
 
-	// Ingestion (HMAC webhook — signature verified in handler)
+	// Ingestion (HMAC webhook - signature verified in handler)
 	mux.HandleFunc("POST /api/v1/ingest/webhook/{source}", s.ingestRL.limit(s.handleWebhookIngest))
 	mux.HandleFunc("GET /api/v1/ingest/sources", s.requirePerm("integrations.manage", s.handleListWebhookSources))
 	mux.HandleFunc("POST /api/v1/ingest/sources", s.requirePerm("integrations.manage", s.handleCreateWebhookSource))

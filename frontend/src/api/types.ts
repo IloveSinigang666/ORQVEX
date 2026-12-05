@@ -1,5 +1,5 @@
-// API response types + mappers. The mappers normalize the backend JSON into
-// the shared frontend domain types (src/mock/types.ts) — notably converting
+﻿// API response types + mappers. The mappers normalize the backend JSON into
+// the shared frontend domain types (src/mock/types.ts) - notably converting
 // ISO timestamps to epoch ms so all formatters keep working unchanged.
 import type {
   Alert, AlertStatus, EvidenceItem, Indicator, Incident, IncidentNote,

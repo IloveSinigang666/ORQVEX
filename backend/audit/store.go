@@ -1,4 +1,4 @@
-package audit
+﻿package audit
 
 import (
 	"context"
@@ -22,7 +22,7 @@ type Entry struct {
 
 // ChainStore is the tamper-evident audit chain data access surface. The lab
 // runs it on Postgres (pgx_store.go); the desktop service implements it on
-// SQLite. Both must produce byte-identical chain preimages — use Hash and
+// SQLite. Both must produce byte-identical chain preimages - use Hash and
 // HashTS, never hand-format timestamps.
 type ChainStore interface {
 	// Insert appends one entry, extending the chain atomically.
@@ -35,7 +35,7 @@ type ChainStore interface {
 
 // HashTS renders a timestamp deterministically for the chain preimage.
 // Postgres TIMESTAMPTZ stores microseconds while Go carries nanoseconds and
-// RFC3339Nano trims trailing zeros — truncating to microseconds guarantees
+// RFC3339Nano trims trailing zeros - truncating to microseconds guarantees
 // the preimage at insert time matches the preimage at verification time.
 // SQLite stores the same fixed-width UTC text (Phase 1 port).
 func HashTS(t time.Time) string {

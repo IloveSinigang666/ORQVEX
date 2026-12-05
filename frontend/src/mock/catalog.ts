@@ -1,4 +1,4 @@
-import {
+﻿import {
   Webhook, Play, Clock, Siren, PlugZap, Search, Monitor, HardDrive, Inbox, Globe,
   FileJson, Bug, Radar, Crosshair, Target, Database, Layers, GitBranch, Gauge,
   SlidersHorizontal, ListFilter, Shuffle, Merge, Braces, CodeXml, Copy, FolderPlus,
@@ -179,7 +179,7 @@ export const NODE_CATALOG: NodeDef[] = [
     desc: 'Branch on an expression', inputs: 1, outputs: 2, outputKeys: ['true', 'false'],
     fields: [
       { key: 'expression', label: 'Expression (true branch)', type: 'expression', required: true,
-        default: '{{ nodes.intel.abuseipdb.score }} >= 70', hint: 'Safe evaluator — context references only, no code execution' },
+        default: '{{ nodes.intel.abuseipdb.score }} >= 70', hint: 'Safe evaluator - context references only, no code execution' },
     ] },
   { kind: 'condition.severity_gte', label: 'Severity ≥', category: 'condition', icon: Gauge,
     desc: 'Branch on alert severity', inputs: 1, outputs: 2, outputKeys: ['true', 'false'],
@@ -219,7 +219,7 @@ export const NODE_CATALOG: NodeDef[] = [
   { kind: 'transform.build_json', label: 'Build JSON', category: 'transform', icon: CodeXml,
     desc: 'Compose a payload from context', inputs: 1, outputs: 1, outputKeys: ['json'],
     fields: [
-      { key: 'template', label: 'Template', type: 'textarea', default: '{ "text": "Suspicious IP {{ ip }} — score {{ score }}" }' },
+      { key: 'template', label: 'Template', type: 'textarea', default: '{ "text": "Suspicious IP {{ ip }} - score {{ score }}" }' },
     ] },
   { kind: 'transform.dedupe', label: 'Dedupe events', category: 'transform', icon: Copy,
     desc: 'Remove duplicate list entries', inputs: 1, outputs: 1, outputKeys: ['unique'],
@@ -231,7 +231,7 @@ export const NODE_CATALOG: NodeDef[] = [
   { kind: 'incident.create', label: 'Create incident', category: 'incident', icon: FolderPlus,
     desc: 'Open a new investigation case', inputs: 1, outputs: 1, outputKeys: ['incident'],
     fields: [
-      { key: 'title', label: 'Title', type: 'expression', required: true, default: 'Suspicious IP activity — {{ ip }}' },
+      { key: 'title', label: 'Title', type: 'expression', required: true, default: 'Suspicious IP activity - {{ ip }}' },
       { key: 'severity', label: 'Severity', type: 'select', options: ['critical', 'high', 'medium', 'low', 'info'], default: 'high' },
       { key: 'priority', label: 'Priority', type: 'select', options: ['P1', 'P2', 'P3', 'P4'], default: 'P2' },
       { key: 'assignee', label: 'Assign to', type: 'select', options: ['unassigned', 'Maya Chen', 'Derek Okafor', 'Tristan Reyes'], default: 'unassigned' },
@@ -246,7 +246,7 @@ export const NODE_CATALOG: NodeDef[] = [
     desc: 'Append an investigation note', inputs: 1, outputs: 1, outputKeys: ['note'],
     fields: [
       { key: 'incident', label: 'Incident', type: 'expression', required: true },
-      { key: 'body', label: 'Note', type: 'textarea', required: true, default: 'Automated enrichment complete — see execution log.' },
+      { key: 'body', label: 'Note', type: 'textarea', required: true, default: 'Automated enrichment complete - see execution log.' },
     ] },
   { kind: 'incident.link_alerts', label: 'Link alerts', category: 'incident', icon: Link2,
     desc: 'Attach correlated alerts', inputs: 1, outputs: 1, outputKeys: ['linked'],
@@ -267,7 +267,7 @@ export const NODE_CATALOG: NodeDef[] = [
     desc: 'Post to a Slack channel', inputs: 1, outputs: 1, outputKeys: ['delivered'],
     fields: [
       { key: 'channel', label: 'Channel', type: 'text', required: true, default: '#soc-alerts' },
-      { key: 'message', label: 'Message', type: 'textarea', required: true, default: ':rotating_light: {{ title }} — severity {{ severity }}' },
+      { key: 'message', label: 'Message', type: 'textarea', required: true, default: ':rotating_light: {{ title }} - severity {{ severity }}' },
     ] },
   { kind: 'notify.teams', label: 'Teams message', category: 'notify', icon: MessageSquare,
     desc: 'Post to a Teams channel', inputs: 1, outputs: 1, outputKeys: ['delivered'],
@@ -307,32 +307,32 @@ export const NODE_CATALOG: NodeDef[] = [
 
   // ---- Simulated response ----
   { kind: 'response.block_ip', label: 'Block IP (simulated)', category: 'response', icon: Ban,
-    desc: 'Firewall deny — SIMULATION ONLY', inputs: 1, outputs: 1, outputKeys: ['action'],
+    desc: 'Firewall deny - SIMULATION ONLY', inputs: 1, outputs: 1, outputKeys: ['action'],
     fields: [
       { key: 'ip', label: 'IP', type: 'expression', required: true, placeholder: '{{ ip }}' },
       { key: 'device', label: 'Firewall', type: 'select', options: ['pfSense HQ', 'FortiGate DC-1'], default: 'pfSense HQ' },
       { key: 'ttl', label: 'Rule TTL', type: 'select', options: ['1h', '24h', '7d', 'permanent'], default: '24h' },
     ] },
   { kind: 'response.isolate_host', label: 'Isolate host (simulated)', category: 'response', icon: ShieldOff,
-    desc: 'Network containment — SIMULATION ONLY', inputs: 1, outputs: 1, outputKeys: ['action'],
+    desc: 'Network containment - SIMULATION ONLY', inputs: 1, outputs: 1, outputKeys: ['action'],
     fields: [
       { key: 'asset', label: 'Asset', type: 'expression', required: true, placeholder: '{{ hostname }}' },
       { key: 'edr', label: 'EDR', type: 'select', options: ['CrowdStrike Falcon', 'SentinelOne'], default: 'CrowdStrike Falcon' },
     ] },
   { kind: 'response.disable_account', label: 'Disable account (simulated)', category: 'response', icon: UserX,
-    desc: 'IdP account control — SIMULATION ONLY', inputs: 1, outputs: 1, outputKeys: ['action'],
+    desc: 'IdP account control - SIMULATION ONLY', inputs: 1, outputs: 1, outputKeys: ['action'],
     fields: [
       { key: 'account', label: 'Account', type: 'expression', required: true, placeholder: '{{ user }}' },
       { key: 'idp', label: 'Identity provider', type: 'select', options: ['Entra ID', 'Okta'], default: 'Entra ID' },
     ] },
   { kind: 'response.quarantine_file', label: 'Quarantine file (simulated)', category: 'response', icon: FileWarning,
-    desc: 'File remediation — SIMULATION ONLY', inputs: 1, outputs: 1, outputKeys: ['action'],
+    desc: 'File remediation - SIMULATION ONLY', inputs: 1, outputs: 1, outputKeys: ['action'],
     fields: [
       { key: 'hash', label: 'SHA-256', type: 'expression', required: true },
       { key: 'host', label: 'Host', type: 'expression', required: true },
     ] },
   { kind: 'response.block_domain', label: 'Block domain (simulated)', category: 'response', icon: Lock,
-    desc: 'DNS sinkhole — SIMULATION ONLY', inputs: 1, outputs: 1, outputKeys: ['action'],
+    desc: 'DNS sinkhole - SIMULATION ONLY', inputs: 1, outputs: 1, outputKeys: ['action'],
     fields: [
       { key: 'domain', label: 'Domain', type: 'expression', required: true },
       { key: 'resolver', label: 'Resolver', type: 'text', default: 'dns-corp-01' },
@@ -348,7 +348,7 @@ export const NODE_CATALOG: NodeDef[] = [
     desc: 'Write to execution log', inputs: 1, outputs: 1, outputKeys: [],
     fields: [
       { key: 'level', label: 'Level', type: 'select', options: ['debug', 'info', 'warn', 'error'], default: 'info' },
-      { key: 'message', label: 'Message', type: 'expression', default: '{{ nodes.trigger.alert.title }} — below triage threshold' },
+      { key: 'message', label: 'Message', type: 'expression', default: '{{ nodes.trigger.alert.title }} - below triage threshold' },
     ] },
   { kind: 'util.set_var', label: 'Set variable', category: 'utility', icon: Variable,
     desc: 'Store a value in run context', inputs: 1, outputs: 1, outputKeys: ['value'],

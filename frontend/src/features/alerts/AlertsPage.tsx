@@ -1,4 +1,4 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Search, Download, Upload, Play, FolderPlus, Link2, Copy, Braces, FileText, Terminal } from 'lucide-react'
@@ -10,7 +10,7 @@ import {
   SevBadge, AlertStatusBadge, SourceChip, Avatar, Drawer, Tabs, KV, EmptyState,
   SimBadge, LogConsole, PageHeader, CardTitle, toneFg,
 } from '../../components/ui'
-import { fmtDateTime, fmtRel } from '../../lib/utils'
+import { fmtDateTime, fmtRel, prettyJson } from '../../lib/utils'
 import { exportText, toCsv } from '../../lib/export'
 import type { Alert, Indicator, EvidenceItem, AlertStatus } from '../../mock/types'
 
@@ -66,7 +66,7 @@ export function AlertsPage() {
   async function exportJson() {
     // Desktop: native save dialog. Web: blob download. Same call site.
     const saved = await exportText('soar-alerts-export.json', JSON.stringify(rows, null, 2), 'application/json')
-    if (saved) toast(`Exported ${rows.length} alerts — ${saved}`)
+    if (saved) toast(`Exported ${rows.length} alerts - ${saved}`)
   }
 
   async function exportCsv() {
@@ -81,7 +81,7 @@ export function AlertsPage() {
       { key: 'id', header: 'id' },
     ])
     const saved = await exportText('soar-alerts-export.csv', csv, 'text/csv')
-    if (saved) toast(`Exported ${rows.length} alerts — ${saved}`)
+    if (saved) toast(`Exported ${rows.length} alerts - ${saved}`)
   }
 
   function importJson(e: React.ChangeEvent<HTMLInputElement>) {
@@ -93,7 +93,7 @@ export function AlertsPage() {
 
   return (
     <div className="p-4 sm:p-6 space-y-4">
-      <PageHeader title="Alerts" description="Triage the inbound alert stream — search, filter by severity, status and source, then drill into any alert.">
+      <PageHeader title="Alerts" description="Triage the inbound alert stream - search, filter by severity, status and source, then drill into any alert.">
         <div className="relative">
           <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-subtle" />
           <input className="input w-64 pl-7" placeholder="Search title, host, IOC..." value={q} onChange={(e) => setQ(e.target.value)} />
@@ -370,7 +370,7 @@ function EvidenceCard({ ev }: { ev: EvidenceItem }) {
         </span>
         <span className="text-[11px] text-fg-subtle">{open ? 'hide' : 'view'}</span>
       </button>
-      {open && ev.preview && <pre className="font-mono text-[11px] leading-4 bg-panel-2 border-t border-border rounded-b-lg p-3 overflow-x-auto whitespace-pre-wrap">{ev.preview}</pre>}
+      {open && ev.preview && <pre className="font-mono text-[11px] leading-4 bg-panel-2 border-t border-border rounded-b-lg p-3 overflow-x-auto whitespace-pre-wrap">{prettyJson(ev.preview)}</pre>}
       {open && !ev.preview && <div className="px-3 py-2 text-[12px] text-fg-subtle border-t border-border">Binary content - stored in evidence vault (Phase 5).</div>}
     </div>
   )

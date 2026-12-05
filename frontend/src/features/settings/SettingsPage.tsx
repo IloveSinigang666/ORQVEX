@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react'
+﻿import { useState, type CSSProperties } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, Plus, Save, Copy, RefreshCw, Webhook, ShieldCheck, CircleX, LoaderCircle, Trash2, Send, HardDrive } from 'lucide-react'
 import { useUi } from '../../stores/ui'
@@ -12,7 +12,7 @@ import { fmtDateTime, fmtRel, cn } from '../../lib/utils'
 import type { AppUser } from '../../mock/types'
 import type { AuditRow } from '../../api/endpoints'
 
-// Multi-tenant sections (users/roles) exist on the web build only — the
+// Multi-tenant sections (users/roles) exist on the web build only - the
 // desktop is single-machine. The Service section is desktop-only.
 const WEB_SECTIONS = [
   { id: 'users', label: 'Users' },
@@ -52,11 +52,11 @@ export function SettingsPage() {
   const resetMut = useMutation({
     mutationFn: resetData,
     onSuccess: (res) => {
-      toast(`Activity data cleared (${res.rowsCleared} rows) — demo dataset re-seeded (${res.alertsNow} alerts)`)
+      toast(`Activity data cleared (${res.rowsCleared} rows) - demo dataset re-seeded (${res.alertsNow} alerts)`)
       void queryClient.invalidateQueries()
       setResetOpen(false)
     },
-    onError: () => toast('Reset failed — check the server log', 'error'),
+    onError: () => toast('Reset failed - check the server log', 'error'),
   })
 
   const userCols: Column<AppUser>[] = [
@@ -81,7 +81,7 @@ export function SettingsPage() {
     <div className="p-4 sm:p-6 space-y-4">
       <PageHeader
         title="Settings"
-        description="Workspace configuration — users, roles, audit chain, notifications, retention, workers and API surface."
+        description="Workspace configuration - users, roles, audit chain, notifications, retention, workers and API surface."
       />
 
       <div className="flex items-start gap-5">
@@ -107,7 +107,7 @@ export function SettingsPage() {
 
           {section === 'roles' && (
             <div className="card p-4">
-              <CardTitle title="Roles & permissions" sub="RBAC matrix — enforced on every API route. Admin is immutable." />
+              <CardTitle title="Roles & permissions" sub="RBAC matrix - enforced on every API route. Admin is immutable." />
               <div className="overflow-x-auto">
                 <table className="w-full">
                   <thead><tr className="border-b border-border">
@@ -122,7 +122,7 @@ export function SettingsPage() {
                           <td key={r} className="td text-center">
                             {ROLE_MATRIX[r][p]
                               ? <Check size={14} className="inline" style={{ color: r === 'admin' ? 'var(--accent)' : 'var(--sev-success)' }} />
-                              : <span className="text-fg-subtle/50">—</span>}
+                              : <span className="text-fg-subtle/50">-</span>}
                           </td>
                         ))}
                       </tr>
@@ -164,7 +164,7 @@ export function SettingsPage() {
           {section === 'retention' && (
             <div className="space-y-3">
               <div className="card p-4">
-                <CardTitle title="Data retention" sub="Cleanup job runs nightly. Audit logs are append-only and exempt from deletion — they rotate to cold storage." />
+                <CardTitle title="Data retention" sub="Cleanup job runs nightly. Audit logs are append-only and exempt from deletion - they rotate to cold storage." />
                 <div className="divide-y divide-border">
                   {[['Raw events', 30], ['Alerts', 90], ['Executions & node logs', 90], ['Notifications', 30], ['Reports', 90], ['Audit logs', 365]].map(([label, days]) => (
                     <div key={label as string} className="flex items-center gap-4 py-3">
@@ -175,7 +175,7 @@ export function SettingsPage() {
                   ))}
                 </div>
               </div>
-              <button className="btn btn-primary" onClick={() => toast('Retention policy saved — next cleanup run applies it', 'info')}><Save size={14} /> Save policy</button>
+              <button className="btn btn-primary" onClick={() => toast('Retention policy saved - next cleanup run applies it', 'info')}><Save size={14} /> Save policy</button>
             </div>
           )}
 
@@ -221,7 +221,7 @@ export function SettingsPage() {
 
           {section === 'api' && (
             <div className="card p-4">
-              <CardTitle title="API & webhooks" sub="Ingestion endpoints require HMAC-SHA256 signatures. Rotate the shared secret below — old signatures are honored for a 15-minute grace window." />
+              <CardTitle title="API & webhooks" sub="Ingestion endpoints require HMAC-SHA256 signatures. Rotate the shared secret below - old signatures are honored for a 15-minute grace window." />
               <div className="space-y-3">
                 <Field label="Alert ingestion endpoint">
                   <div className="flex gap-2">
@@ -229,10 +229,10 @@ export function SettingsPage() {
                     <button className="btn btn-secondary shrink-0 btn-icon" aria-label="Copy endpoint URL" onClick={() => toast('Endpoint URL copied', 'info')}><Copy size={14} /></button>
                   </div>
                 </Field>
-                <Field label="Webhook signing secret" hint="Stored in the vault — displayed masked.">
+                <Field label="Webhook signing secret" hint="Stored in the vault - displayed masked.">
                   <div className="flex gap-2">
                     <input className="input id-mono" readOnly value="whsec-••••••••••••5d33" />
-                    <button className="btn btn-secondary shrink-0" onClick={() => toast('Secret rotated — update your SIEM webhook config', 'info')}><RefreshCw size={14} /> Rotate</button>
+                    <button className="btn btn-secondary shrink-0" onClick={() => toast('Secret rotated - update your SIEM webhook config', 'info')}><RefreshCw size={14} /> Rotate</button>
                   </div>
                 </Field>
                 <div className="rounded-md border border-border bg-panel-2 p-3 id-mono leading-5 text-fg-muted">
@@ -278,7 +278,7 @@ export function SettingsPage() {
       />
 
       <Modal open={inviteOpen} onClose={() => setInviteOpen(false)} title="Invite user">
-        <form onSubmit={(e) => { e.preventDefault(); toast('Invitation sent — SSO enrollment required on first login', 'info'); setInviteOpen(false) }}>
+        <form onSubmit={(e) => { e.preventDefault(); toast('Invitation sent - SSO enrollment required on first login', 'info'); setInviteOpen(false) }}>
           <Field label="Email"><input className="input" type="email" placeholder="analyst@company.com" required /></Field>
           <Field label="Role">
             <select className="input"><option>analyst</option><option>approver</option><option>viewer</option><option>admin</option></select>
@@ -307,26 +307,26 @@ function ServiceSection() {
     onSuccess: (_res, includeDemo) => {
       localStorage.setItem('soar-sample-data', includeDemo ? 'on' : 'off')
       setSampleData(includeDemo)
-      toast(includeDemo ? 'Sample data restored' : 'Sample data cleared — clean install state')
+      toast(includeDemo ? 'Sample data restored' : 'Sample data cleared - clean install state')
       void qc.invalidateQueries()
     },
-    onError: () => toast('reset failed — check the service log', 'error'),
+    onError: () => toast('reset failed - check the service log', 'error'),
   })
 
   return (
     <div className="space-y-3">
       <div className="card p-4">
-        <CardTitle title="Background service" sub="The SOAR service runs on this machine and owns the local database. The dashboard talks to it over a private named pipe — no network listener for the UI." />
+        <CardTitle title="Background service" sub="The SOAR service runs on this machine and owns the local database. The dashboard talks to it over a private named pipe - no network listener for the UI." />
         {isLoading || !s ? (
           <Skeleton className="h-24 w-full" />
         ) : (
           <div className="divide-y divide-border">
             {[
-              ['Version', s.version ?? '—'],
-              ['Process ID', String(s.pid ?? '—')],
-              ['Started', s.startedAt ? fmtDateTime(Date.parse(s.startedAt)) : '—'],
-              ['Pipe', s.pipeName ?? '—'],
-              ['Ingest listener', s.ingestAddr ? `http://${s.ingestAddr} (loopback only)` : '—'],
+              ['Version', s.version ?? '-'],
+              ['Process ID', String(s.pid ?? '-')],
+              ['Started', s.startedAt ? fmtDateTime(Date.parse(s.startedAt)) : '-'],
+              ['Pipe', s.pipeName ?? '-'],
+              ['Ingest listener', s.ingestAddr ? `http://${s.ingestAddr} (loopback only)` : '-'],
             ].map(([label, value]) => (
               <div key={label} className="flex items-center gap-4 py-2.5">
                 <div className="text-[12.5px] text-fg-muted w-40 shrink-0">{label}</div>
@@ -335,7 +335,7 @@ function ServiceSection() {
             ))}
             <div className="flex items-center gap-4 py-2.5">
               <div className="text-[12.5px] text-fg-muted w-40 shrink-0 flex items-center gap-1.5"><HardDrive size={12} /> Data directory</div>
-              <div className="text-[12px] id-mono truncate" title={s.dbPath}>{s.dbPath ?? '—'}</div>
+              <div className="text-[12px] id-mono truncate" title={s.dbPath}>{s.dbPath ?? '-'}</div>
             </div>
           </div>
         )}
@@ -387,7 +387,7 @@ function IngestSection() {
   return (
     <div className="space-y-3">
       <div className="card p-4">
-        <CardTitle title="Alert ingestion" sub="EDRs and other tools PUSH signed alerts here. The listener is bound to 127.0.0.1 only — never reachable from the network." />
+        <CardTitle title="Alert ingestion" sub="EDRs and other tools PUSH signed alerts here. The listener is bound to 127.0.0.1 only - never reachable from the network." />
         {isLoading ? (
           <Skeleton className="h-20 w-full" />
         ) : (
@@ -424,7 +424,7 @@ function IngestSection() {
             {/* Shown-once secret reveal (rotate response carries the full value). */}
             <Modal open={!!revealed} onClose={() => setRevealed(null)} title={`New secret for ${revealed?.name ?? ''}`}>
               <p className="text-[12.5px] text-fg-muted leading-5">
-                Copy it now — it is shown <span className="font-semibold">only this once</span>. Stored secrets are
+                Copy it now - it is shown <span className="font-semibold">only this once</span>. Stored secrets are
                 never returned by the API again. Paste it into the sender's webhook configuration (e.g. the Aegis EDR).
               </p>
               <div className="mt-3 flex gap-2">
@@ -435,7 +435,7 @@ function IngestSection() {
                 </button>
               </div>
               <div className="flex justify-end mt-3">
-                <button className="btn btn-primary" onClick={() => setRevealed(null)}>Done — I saved it</button>
+                <button className="btn btn-primary" onClick={() => setRevealed(null)}>Done - I saved it</button>
               </div>
             </Modal>
           </div>
@@ -510,7 +510,7 @@ function ChannelsCard() {
   })
   const testMut = useMutation({
     mutationFn: testChannel,
-    onSuccess: () => toast('Test delivered — check Discord/Slack/your receiver'),
+    onSuccess: () => toast('Test delivered - check Discord/Slack/your receiver'),
     onError: (e) => toast(e instanceof Error ? e.message : 'test delivery failed', 'error'),
   })
 

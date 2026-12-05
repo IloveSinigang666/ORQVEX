@@ -1,4 +1,4 @@
-// App-wide error boundary: a render crash in one route must never blank
+﻿// App-wide error boundary: a render crash in one route must never blank
 // the whole window. Offers recovery (reload) instead of a white screen.
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 
@@ -13,7 +13,7 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    // Render crashes are unexpected by definition — log for diagnosis.
+    // Render crashes are unexpected by definition - log for diagnosis.
     console.error('render crash:', error, info.componentStack)
   }
 
@@ -26,7 +26,7 @@ export class ErrorBoundary extends Component<Props, State> {
               Something went wrong
             </h1>
             <p className="mt-1.5 text-[12.5px] text-fg-muted leading-5">
-              The view crashed while rendering. Reloading restores it — your data is untouched.
+              The view crashed while rendering. Reloading restores it - your data is untouched.
             </p>
             <pre className="mt-3 rounded-lg border border-border p-2.5 text-[11px] id-mono overflow-auto max-h-32"
               style={{ background: 'var(--hover)' }}>

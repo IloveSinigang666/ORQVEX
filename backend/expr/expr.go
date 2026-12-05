@@ -1,4 +1,4 @@
-// Package expr implements the safe workflow expression language.
+﻿// Package expr implements the safe workflow expression language.
 //
 // Grammar (Pratt parser, no eval, no code execution):
 //
@@ -13,7 +13,7 @@
 //
 // Only these functions exist: len, upper, lower, contains, now.
 // Everything else is a parse/eval error. The only data access is path lookup
-// into the caller-provided context map — expressions can never reach the OS,
+// into the caller-provided context map - expressions can never reach the OS,
 // network, or arbitrary Go code.
 package expr
 
@@ -48,7 +48,7 @@ func EvalBool(src string, ctx map[string]any) (bool, error) {
 }
 
 // Render walks a value and substitutes {{ expression }} inside strings using
-// the same evaluator — used for node config templating. Non-strings pass
+// the same evaluator - used for node config templating. Non-strings pass
 // through untouched; a failed expression leaves the placeholder as-is.
 func Render(v any, ctx map[string]any) any {
 	switch t := v.(type) {
@@ -596,6 +596,6 @@ func evalCall(nd *node, ctx map[string]any) (any, error) {
 	case "now":
 		return float64(time.Now().Unix()), nil
 	default:
-		return nil, fmt.Errorf("unknown function %s() — allowlist: len, upper, lower, contains, now", nd.op)
+		return nil, fmt.Errorf("unknown function %s() - allowlist: len, upper, lower, contains, now", nd.op)
 	}
 }

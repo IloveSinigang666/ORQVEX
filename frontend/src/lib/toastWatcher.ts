@@ -1,5 +1,5 @@
-// OS toast watcher (desktop): polls the notifications feed and surfaces new
-// unread items as Windows toasts while the window is hidden or unfocused —
+﻿// OS toast watcher (desktop): polls the notifications feed and surfaces new
+// unread items as Windows toasts while the window is hidden or unfocused -
 // the "something important happened" path from the product mission.
 // Approvals always toast (they block a run); everything else toasts when
 // the user is not looking at the window.

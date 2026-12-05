@@ -11,16 +11,12 @@
   },
   "app": {
     "windows": [{
-      "title": "SOAR — Security Orchestration Platform",
+      "title": "SOAR - Security Orchestration Platform",
       "width": 1600, "height": 1000, "minWidth": 1100, "minHeight": 700,
-      "decorations": false, "center": true, "resizable": true
+      "decorations": false, "center": true, "resizable": true,
+      "dragDropEnabled": false
     }],
-    "security": { "csp": null },
-    "trayIcon": {
-      "iconPath": "icons/icon.ico",
-      "iconAsTemplate": false,
-      "tooltip": "SOAR — Security Orchestration Platform"
-    }
+    "security": { "csp": null }
   },
   "bundle": {
     "active": true,

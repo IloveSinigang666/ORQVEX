@@ -1,6 +1,6 @@
-// Aegis EDR containment nodes. They route through the aegis-edr connector:
+﻿// Aegis EDR containment nodes. They route through the aegis-edr connector:
 // fixture mode is deterministic (demos/tests), live mode proposes the action
-// on the EDR's own API — the EDR console still approves every action, so a
+// on the EDR's own API - the EDR console still approves every action, so a
 // playbook can never silently contain an endpoint.
 package nodes
 

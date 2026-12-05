@@ -1,4 +1,4 @@
-package incidents
+﻿package incidents
 
 import (
 	"context"
@@ -434,7 +434,7 @@ func (s *pgxStore) LinkAlert(ctx context.Context, incidentID, alertID uuid.UUID,
 		return err
 	}
 	if tag.RowsAffected() == 0 {
-		return nil // already linked — idempotent
+		return nil // already linked - idempotent
 	}
 	if _, err := tx.Exec(ctx, `
 		UPDATE alerts SET status = CASE WHEN status IN ('new','assigned') THEN 'escalated' ELSE status END,

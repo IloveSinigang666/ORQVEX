@@ -1,4 +1,4 @@
-import { NOW, HOUR, DAY, uid } from '../lib/utils'
+﻿import { NOW, HOUR, DAY, uid } from '../lib/utils'
 import { incidentRef } from './data'
 import type { Incident, TimelineEntry, EvidenceItem } from './types'
 
@@ -22,13 +22,13 @@ export const INCIDENTS: Incident[] = [
     createdAt: NOW - 5.4 * HOUR, updatedAt: NOW - 22 * 60_000, slaDue: NOW + 2 * HOUR,
     timeline: [
       tl(NOW - 5.4 * HOUR, 'auto', 'Critical SIEM Alert Triage v5', 'Playbook correlated 3 alerts with correlation ID cor-8841 and opened this case.'),
-      tl(NOW - 5.1 * HOUR, 'auto', 'Repeated Auth Failure Investigation v4', 'Enrichment: source IP 185.220.101.45 — AbuseIPDB confidence 100, Tor exit node.'),
-      tl(NOW - 4.6 * HOUR, 'note', 'Maya Chen', 'Targeting svc_backup and finance_app. Password spray pattern with 12–20 min pauses — consistent with T1110.003.'),
+      tl(NOW - 5.1 * HOUR, 'auto', 'Repeated Auth Failure Investigation v4', 'Enrichment: source IP 185.220.101.45 - AbuseIPDB confidence 100, Tor exit node.'),
+      tl(NOW - 4.6 * HOUR, 'note', 'Maya Chen', 'Targeting svc_backup and finance_app. Password spray pattern with 12–20 min pauses - consistent with T1110.003.'),
       tl(NOW - 3.9 * HOUR, 'approval', 'Suspicious IP Investigation v3', 'Approval requested: block 185.220.101.45 on perimeter firewall.'),
       tl(NOW - 4.2 * HOUR, 'task', 'Maya Chen', 'Task assigned: audit svc_backup auth history for the past 30 days.'),
     ],
     notes: [
-      { id: uid('note'), ts: NOW - 3.2 * HOUR, author: 'Maya Chen', body: 'No successful logins for svc_backup yet — spraying continues. Recommend conditional access tightening after containment.' },
+      { id: uid('note'), ts: NOW - 3.2 * HOUR, author: 'Maya Chen', body: 'No successful logins for svc_backup yet - spraying continues. Recommend conditional access tightening after containment.' },
       { id: uid('note'), ts: NOW - 1.1 * HOUR, author: 'Tristan Reyes', body: 'Coordinated with network team: block is staged behind approval #apr-01. Escalation path confirmed with Sarah.' },
     ],
     tasks: [
@@ -50,9 +50,9 @@ export const INCIDENTS: Incident[] = [
     alertIds: ['ALT-4131', 'ALT-4127'],
     createdAt: NOW - 26 * HOUR, updatedAt: NOW - 3 * HOUR,
     timeline: [
-      tl(NOW - 26 * HOUR, 'auto', 'Endpoint Security Incident Review v2', 'Falcon detection chain linked to prior alert — case opened automatically.'),
+      tl(NOW - 26 * HOUR, 'auto', 'Endpoint Security Incident Review v2', 'Falcon detection chain linked to prior alert - case opened automatically.'),
       tl(NOW - 24 * HOUR, 'note', 'Derek Okafor', 'Periodic DNS queries every 300s to cdn-metrics[.]com. JA3 hash matches known implant.'),
-      tl(NOW - 22 * HOUR, 'approval', 'Endpoint Security Incident Review v2', 'Isolation of WS-FIN-2041 requested — approved by Sarah Lindqvist.'),
+      tl(NOW - 22 * HOUR, 'approval', 'Endpoint Security Incident Review v2', 'Isolation of WS-FIN-2041 requested - approved by Sarah Lindqvist.'),
       tl(NOW - 21.5 * HOUR, 'status', 'Derek Okafor', 'Host isolated via CrowdStrike. Network containment confirmed.'),
       tl(NOW - 3 * HOUR, 'evidence', 'Derek Okafor', 'Memory capture attached to case.'),
     ],
@@ -80,11 +80,11 @@ export const INCIDENTS: Incident[] = [
     createdAt: NOW - 30 * HOUR, updatedAt: NOW - 6 * HOUR,
     timeline: [
       tl(NOW - 30 * HOUR, 'auto', 'Phishing Email Analysis v3', 'Authorized test message analyzed; URL verdict malicious (VT 14/70).'),
-      tl(NOW - 29 * HOUR, 'note', 'Derek Okafor', 'Same template seen in MISP event 4471 — campaign active since Nov 24.'),
+      tl(NOW - 29 * HOUR, 'note', 'Derek Okafor', 'Same template seen in MISP event 4471 - campaign active since Nov 24.'),
       tl(NOW - 8 * HOUR, 'task', 'Derek Okafor', 'Purge mailbox copies across affected users.'),
     ],
     notes: [
-      { id: uid('note'), ts: NOW - 28 * HOUR, author: 'Derek Okafor', body: '11 users received the message, 2 clicked (no submission). Credentials NOT harvested — portal is a clone.' },
+      { id: uid('note'), ts: NOW - 28 * HOUR, author: 'Derek Okafor', body: '11 users received the message, 2 clicked (no submission). Credentials NOT harvested - portal is a clone.' },
     ],
     tasks: [
       { id: uid('tsk'), title: 'Mailbox purge for 11 recipients', assignee: 'Derek Okafor', due: NOW + 2 * HOUR, done: false },
@@ -104,7 +104,7 @@ export const INCIDENTS: Incident[] = [
     alertIds: ['ALT-4115', 'ALT-4116'],
     createdAt: NOW - 3.2 * DAY, updatedAt: NOW - 18 * HOUR,
     timeline: [
-      tl(NOW - 3.2 * DAY, 'auto', 'Critical SIEM Alert Triage v5', 'vssadmin delete shadows executed on DB-PROD-03 — high confidence T1490.'),
+      tl(NOW - 3.2 * DAY, 'auto', 'Critical SIEM Alert Triage v5', 'vssadmin delete shadows executed on DB-PROD-03 - high confidence T1490.'),
       tl(NOW - 3.1 * DAY, 'approval', 'File Hash Reputation Enrichment v2', 'Quarantine approved by Sarah Lindqvist.'),
       tl(NOW - 3 * DAY, 'status', 'Tristan Reyes', 'Binary quarantined, admin session terminated, snapshot protection re-enabled.'),
       tl(NOW - 18 * HOUR, 'note', 'Tristan Reyes', 'Root cause: compromised deployment credential pushed malicious post-install script.'),
@@ -121,7 +121,7 @@ export const INCIDENTS: Incident[] = [
   },
   {
     id: 'inc-138', ref: incidentRef(138),
-    title: 'Impossible travel — executive account',
+    title: 'Impossible travel - executive account',
     severity: 'high', priority: 'P2', status: 'triage',
     assignee: 'Maya Chen', tags: ['auth_anomaly', 'executive'],
     alertIds: ['ALT-4124'],
@@ -145,8 +145,8 @@ export const INCIDENTS: Incident[] = [
     alertIds: ['ALT-4110', 'ALT-4113', 'ALT-4119'],
     createdAt: NOW - 2.6 * DAY, updatedAt: NOW - 9 * HOUR,
     timeline: [
-      tl(NOW - 2.6 * DAY, 'auto', 'Duplicate Alert Correlation v2', '3 DLP alerts deduplicated into single pattern — case opened.'),
-      tl(NOW - 2 * DAY, 'note', 'Derek Okafor', 'Archive writes match quarterly finance export job. False positive candidate — confirming with Finance.'),
+      tl(NOW - 2.6 * DAY, 'auto', 'Duplicate Alert Correlation v2', '3 DLP alerts deduplicated into single pattern - case opened.'),
+      tl(NOW - 2 * DAY, 'note', 'Derek Okafor', 'Archive writes match quarterly finance export job. False positive candidate - confirming with Finance.'),
     ],
     notes: [],
     tasks: [
@@ -163,8 +163,8 @@ export const INCIDENTS: Incident[] = [
     alertIds: ['ALT-4101'],
     createdAt: NOW - 6 * DAY, updatedAt: NOW - 5 * DAY,
     timeline: [
-      tl(NOW - 6 * DAY, 'auto', 'Suspicious IP Investigation v3', 'Single-source scan below triage threshold — auto-closed with IP watchlist entry.'),
-      tl(NOW - 5 * DAY, 'status', 'Derek Okafor', 'Closed — monitoring in place.'),
+      tl(NOW - 6 * DAY, 'auto', 'Suspicious IP Investigation v3', 'Single-source scan below triage threshold - auto-closed with IP watchlist entry.'),
+      tl(NOW - 5 * DAY, 'status', 'Derek Okafor', 'Closed - monitoring in place.'),
     ],
     notes: [],
     tasks: [],
@@ -180,7 +180,7 @@ export const INCIDENTS: Incident[] = [
     createdAt: NOW - 8 * DAY, updatedAt: NOW - 7.5 * DAY,
     timeline: [
       tl(NOW - 8 * DAY, 'auto', 'Security Notification Delivery v1', 'Alert triaged automatically; device owner confirmed via CMDB.'),
-      tl(NOW - 7.5 * DAY, 'status', 'Maya Chen', 'Closed — approved vendor maintenance USB. Policy exception filed.'),
+      tl(NOW - 7.5 * DAY, 'status', 'Maya Chen', 'Closed - approved vendor maintenance USB. Policy exception filed.'),
     ],
     notes: [],
     tasks: [],

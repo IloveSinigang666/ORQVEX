@@ -196,7 +196,7 @@ fn main() {
             let menu = Menu::with_items(app, &[&show, &quit])?;
             TrayIconBuilder::with_id("main-tray")
                 .icon(app.default_window_icon().unwrap().clone())
-                .tooltip("SOAR — Security Orchestration Platform")
+                .tooltip("SOAR - Security Orchestration Platform")
                 .menu(&menu)
                 .on_menu_event(|app, event| {
                     if event.id.as_ref() == "show" {

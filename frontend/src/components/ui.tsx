@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+﻿import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { X, AlertTriangle } from 'lucide-react'
 import { cn, initials } from '../lib/utils'
@@ -118,7 +118,7 @@ export function AlertStatusBadge({ status }: { status: AlertStatus }) {
 
 export function SimBadge({ title }: { title?: string }) {
   return (
-    <span className="chip" title={title ?? 'Simulated action — no live system contacted'} style={toneStyle('warning')}>
+    <span className="chip" title={title ?? 'Simulated action - no live system contacted'} style={toneStyle('warning')}>
       SIM
     </span>
   )
@@ -143,7 +143,7 @@ export function SourceChip({ type, name }: { type: SourceType; name?: string }) 
 export function Avatar({ name, size = 24 }: { name?: string; size?: number }) {
   if (!name || name === 'unassigned') {
     return <span className="inline-flex items-center justify-center rounded-full text-fg-subtle"
-      style={{ width: size, height: size, fontSize: 10, border: '1px dashed var(--border-strong)' }}>—</span>
+      style={{ width: size, height: size, fontSize: 10, border: '1px dashed var(--border-strong)' }}>-</span>
   }
   const palette = ['var(--accent)', 'var(--sev-success)', 'var(--sev-critical)', 'var(--sev-pending)']
   const color = palette[name.length % palette.length]
@@ -408,7 +408,7 @@ export function KpiCard({ label, value, sub, trend, status, onClick, loading }: 
   )
 }
 
-/** Legacy stat card — kept for pages not yet migrated to KpiCard. */
+/** Legacy stat card - kept for pages not yet migrated to KpiCard. */
 export function StatCard({ label, value, sub, trend, accent }: { label: string; value: ReactNode; sub?: string; trend?: { dir: 'up' | 'down'; text: string }; accent?: boolean }) {
   return (
     <div className="card px-4 py-3 flex flex-col justify-between min-h-[86px]">

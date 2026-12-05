@@ -1,4 +1,4 @@
-// Persistence helpers: node-run state, execution finalization, alert fetch.
+﻿// Persistence helpers: node-run state, execution finalization, alert fetch.
 package engine
 
 import (
@@ -51,7 +51,7 @@ func (e *Engine) persistNodeCompletion(ctx context.Context, rs *runState, key st
 			errMsg = errMsg[:1000]
 		}
 	}
-	// Only the attempt row that actually ran gets the terminal state — stale
+	// Only the attempt row that actually ran gets the terminal state - stale
 	// rows from interrupted runs must never be resurrected as 'succeeded'.
 	execErr := e.store.UpdateNodeCompletion(ctx, rs.exec.ID, key, st.attempt, status, marshalOrEmpty(output), errMsg)
 	if execErr != nil {

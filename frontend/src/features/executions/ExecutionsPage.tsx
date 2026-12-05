@@ -1,4 +1,4 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   CircleCheck, CircleX, LoaderCircle, MinusCircle, Clock, Ban, RotateCw,
@@ -62,9 +62,9 @@ export function ExecutionsPage() {
       } },
     { key: 'startedAt', header: 'Started', width: '90px', headerClassName: 'text-right', className: 'text-right',
       sort: (a, b) => (a.startedAt ?? '').localeCompare(b.startedAt ?? ''),
-      render: (e) => <span className="text-[12px] text-fg-subtle tabnum">{e.startedAt ? fmtRel(Date.parse(e.startedAt)) : '—'}</span> },
+      render: (e) => <span className="text-[12px] text-fg-subtle tabnum">{e.startedAt ? fmtRel(Date.parse(e.startedAt)) : '-'}</span> },
     { key: 'durationMs', header: 'Duration', width: '76px', sort: (a, b) => (a.durationMs ?? 0) - (b.durationMs ?? 0),
-      render: (e) => <span className="tabnum text-fg-muted">{e.durationMs ? fmtDur(e.durationMs) : e.status === 'running' ? '…' : '—'}</span> },
+      render: (e) => <span className="tabnum text-fg-muted">{e.durationMs ? fmtDur(e.durationMs) : e.status === 'running' ? '…' : '-'}</span> },
     { key: 'actions', header: '', width: '100px',
       render: (e) => (
         <div className="flex gap-1" onClick={(ev) => ev.stopPropagation()}>
@@ -95,7 +95,7 @@ export function ExecutionsPage() {
     <div className="p-4 sm:p-6 space-y-4">
       <PageHeader
         title="Executions"
-        description="Run history from the DAG engine — cancel live runs, retry failed nodes or export the full JSON trace."
+        description="Run history from the DAG engine - cancel live runs, retry failed nodes or export the full JSON trace."
       />
 
       <div className="flex flex-wrap items-center gap-2">
@@ -154,7 +154,7 @@ function ExecDetail({ execId }: { execId: string }) {
 
   const retryMut = useMutation({
     mutationFn: () => retryExecution(execId),
-    onSuccess: () => { toast(`${execId.slice(0, 8)}… requeued — failed nodes will re-run at attempt+1`); void queryClient.invalidateQueries({ queryKey: ['execution', execId] }) },
+    onSuccess: () => { toast(`${execId.slice(0, 8)}… requeued - failed nodes will re-run at attempt+1`); void queryClient.invalidateQueries({ queryKey: ['execution', execId] }) },
   })
 
   const nodes = exec?.nodeRuns ?? []
@@ -168,7 +168,7 @@ function ExecDetail({ execId }: { execId: string }) {
       <div className="px-4 py-3 border-b border-border grid grid-cols-4 gap-2">
         <MiniStat label="Status" value={<ExecStatusBadge status={exec?.status ?? '…'} />} />
         <MiniStat label="Nodes" value={`${succeeded}/${nodes.length}`} sub={failed ? `${failed} failed` : undefined} />
-        <MiniStat label="Duration" value={exec?.durationMs ? fmtDur(exec.durationMs) : poll ? 'running…' : '—'} />
+        <MiniStat label="Duration" value={exec?.durationMs ? fmtDur(exec.durationMs) : poll ? 'running…' : '-'} />
         <MiniStat label="Retries" value={String(retries)} />
       </div>
 
@@ -231,7 +231,7 @@ function NodeRow({ n, idx, open, onToggle }: { n: NodeRunDTO; idx: number; open:
         <span className="min-w-0 flex-1">
           <span className="block text-[12.5px] font-medium truncate">{n.label}</span>
           <span className="block id-mono text-fg-subtle truncate">
-            {n.nodeType} · <span title={n.nodeKey}>{n.nodeKey}</span> · attempt {n.attempt} · {n.durationMs ? fmtDur(n.durationMs) : '—'}
+            {n.nodeType} · <span title={n.nodeKey}>{n.nodeKey}</span> · attempt {n.attempt} · {n.durationMs ? fmtDur(n.durationMs) : '-'}
             {n.startedAt ? ` · ${fmtRel(Date.parse(n.startedAt))}` : ''}
           </span>
         </span>
@@ -249,7 +249,7 @@ function NodeRow({ n, idx, open, onToggle }: { n: NodeRunDTO; idx: number; open:
             </div>
           )}
           <div className="text-[10px] uppercase tracking-wide text-fg-subtle mb-1 flex items-center gap-1">
-            <Terminal size={10} /> node log — secrets redacted
+            <Terminal size={10} /> node log - secrets redacted
           </div>
           <LogConsole lines={(n.logs ?? []).map((l) => `[${l.ts.slice(11, 19)}] ${l.msg}`)} />
         </div>

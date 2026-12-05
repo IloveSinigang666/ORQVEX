@@ -1,9 +1,9 @@
-package api
+﻿package api
 
 // Queries is the API handlers' data-access surface: one method per SQL
 // statement site in the handlers, with the statement text owned by the
 // store implementation (pgx here; the desktop service implements the same
-// interface on SQLite). Handlers never touch a driver — they map the
+// interface on SQLite). Handlers never touch a driver - they map the
 // sentinel errors below to HTTP responses exactly as they previously
 // mapped pgconn/pgx errors.
 

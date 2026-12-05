@@ -1,4 +1,4 @@
-package auth
+﻿package auth
 
 import (
 	"context"
@@ -95,7 +95,7 @@ func (s *pgxStore) RevokeSessionByRefreshHash(ctx context.Context, refreshTokenH
 }
 
 // SelectPermissionNamesForRole lists the permission names granted to a role.
-// Scan errors skip a row and iteration errors are ignored — the original
+// Scan errors skip a row and iteration errors are ignored - the original
 // Permissions.Has loop verbatim, so the cache behaves identically.
 func (s *pgxStore) SelectPermissionNamesForRole(ctx context.Context, role string) ([]string, error) {
 	rows, err := s.pool.Query(ctx, `

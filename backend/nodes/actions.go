@@ -1,4 +1,4 @@
-package nodes
+﻿package nodes
 
 import (
 	"encoding/json"
@@ -215,7 +215,7 @@ func (n *responseIsolateHost) Execute(ec *ExecContext) (map[string]any, error) {
 }
 
 func recordSimulatedAction(ec *ExecContext, deps *Deps, action string, params map[string]any, msg string, args ...any) (map[string]any, error) {
-	ec.Logger.Warn("SIMULATION MODE — no live system contacted")
+	ec.Logger.Warn("SIMULATION MODE - no live system contacted")
 	if deps != nil && deps.SimActions != nil {
 		if err := deps.SimActions.Insert(ec.Context, ec.ExecutionID, ec.RunKey, action, params); err != nil {
 			return nil, fmt.Errorf("record simulated action: %w", err)

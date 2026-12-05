@@ -1,4 +1,4 @@
-package api
+﻿package api
 
 import (
 	"context"
@@ -26,9 +26,9 @@ import (
 var asyncGate = make(chan struct{}, 4)
 
 // verifyHMAC accepts two signature schemes:
-//  1. "t=<unix>,v1=<hex>" — HMAC-SHA256(secret, t + "." + body) with a ±5 minute
+//  1. "t=<unix>,v1=<hex>" - HMAC-SHA256(secret, t + "." + body) with a ±5 minute
 //     timestamp window (replay protection). The preferred scheme.
-//  2. bare "<hex>" — HMAC-SHA256(secret, body). Used by sources that sign only
+//  2. bare "<hex>" - HMAC-SHA256(secret, body). Used by sources that sign only
 //     the raw body, e.g. Aegis EDR webhooks (X-Aegis-Signature). No replay
 //     window, but the body is still authenticated against the shared secret.
 func verifyHMAC(secret, header string, body []byte) bool {

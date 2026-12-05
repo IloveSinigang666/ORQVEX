@@ -1,6 +1,6 @@
-// Package logging sets up structured JSON logging.
+﻿// Package logging sets up structured JSON logging.
 // SecretRedact masks any value passed through it so handlers that must log
-// near credentials never leak them (defense in depth — handlers should avoid
+// near credentials never leak them (defense in depth - handlers should avoid
 // logging secret material at all).
 package logging
 

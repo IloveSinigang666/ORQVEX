@@ -1,4 +1,4 @@
-// SOAR server — Phase 2 modular monolith entrypoint.
+﻿// SOAR server - Phase 2 modular monolith entrypoint.
 //
 // Boot sequence: config → logger → Postgres pool + migrations → services →
 // seed → workers (Redis Streams consumer, recovery sweep, scheduler) → HTTP.
@@ -78,7 +78,7 @@ func main() {
 	eng := engine.NewEngine(engine.NewPgxStore(pool), registry, auditStore, log, 6)
 	rdb := redis.NewClient(&redis.Options{Addr: cfg.RedisAddr})
 	if err := rdb.Ping(ctx).Err(); err != nil {
-	log.Warn("redis unavailable — executions will queue in DB until it returns", "err", err)
+	log.Warn("redis unavailable - executions will queue in DB until it returns", "err", err)
 	}
 	worker := engine.NewWorker(eng, engine.NewRedisQueue(rdb, log), log)
 	eng.SetEnqueuer(func(ctx context.Context, execID uuid.UUID) error {

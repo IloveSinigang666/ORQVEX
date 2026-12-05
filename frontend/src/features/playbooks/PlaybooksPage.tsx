@@ -1,4 +1,4 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Play, Workflow, Download, Upload, LayoutGrid, List, CircleCheck, Clock, Settings2 } from 'lucide-react'
@@ -33,7 +33,7 @@ export function PlaybooksPage() {
   const runMut = useMutation({
     mutationFn: (p: PlaybookSummary) => runPlaybook(p.id),
     onSuccess: (execId, p) => {
-      toast(`${p.name} started — execution ${execId.slice(0, 8)}… queued on the DAG engine`)
+      toast(`${p.name} started - execution ${execId.slice(0, 8)}… queued on the DAG engine`)
       void queryClient.invalidateQueries({ queryKey: ['executions'] })
       navigate('/executions')
     },
@@ -43,7 +43,7 @@ export function PlaybooksPage() {
   function exportPb(p: PlaybookSummary) {
     download(`${p.name.toLowerCase().replace(/\s+/g, '-')}-v${p.version}.json`, JSON.stringify({
       name: p.name, version: p.version, category: p.category, description: p.description,
-      note: 'Metadata export — full graph export lands with the Phase 3 builder save API.',
+      note: 'Metadata export - full graph export lands with the Phase 3 builder save API.',
     }, null, 2))
     toast(`Exported ${p.name} v${p.version}`)
   }
@@ -51,7 +51,7 @@ export function PlaybooksPage() {
   function importPb(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0]
     if (!f) return
-    toast(`POST /playbooks + /versions compiles & validates graphs — wire-up lands in Phase 3`, 'info')
+    toast(`POST /playbooks + /versions compiles & validates graphs - wire-up lands in Phase 3`, 'info')
     e.target.value = ''
   }
 
@@ -72,11 +72,11 @@ export function PlaybooksPage() {
       render: (p) => (
         <div className="flex items-center gap-2">
           <Progress value={p.successRate} className="w-16" color={p.successRate > 95 ? 'var(--sev-success)' : p.successRate > 90 ? 'var(--sev-pending)' : p.successRate === 0 ? 'var(--sev-neutral)' : 'var(--sev-critical)'} />
-          <span className="tabnum text-[12px] text-fg-muted">{p.runs ? `${p.successRate.toFixed(1)}%` : '—'}</span>
+          <span className="tabnum text-[12px] text-fg-muted">{p.runs ? `${p.successRate.toFixed(1)}%` : '-'}</span>
         </div>
       ) },
     { key: 'avgMs', header: 'Avg time', width: '70px', sort: (a, b) => (a.avgMs ?? 0) - (b.avgMs ?? 0),
-      render: (p) => <span className="tabnum text-fg-muted">{p.avgMs ? fmtDur(p.avgMs) : '—'}</span> },
+      render: (p) => <span className="tabnum text-fg-muted">{p.avgMs ? fmtDur(p.avgMs) : '-'}</span> },
     { key: 'lastRun', header: 'Last run', width: '90px', headerClassName: 'text-right', className: 'text-right',
       render: (p) => <span className="text-[12px] text-fg-subtle tabnum">{p.lastRun ? fmtRel(p.lastRun) : 'never'}</span> },
     { key: 'actions', header: '', width: '150px',
@@ -93,7 +93,7 @@ export function PlaybooksPage() {
     <div className="p-4 sm:p-6 space-y-4">
       <PageHeader
         title="Playbooks"
-        description="Response workflows compiled to validated DAGs — enable, run and track them from here."
+        description="Response workflows compiled to validated DAGs - enable, run and track them from here."
       >
         <button className="btn btn-secondary" onClick={() => setTemplatesOpen(true)}><LayoutGrid size={14} /> Templates</button>
         <label className="btn btn-secondary cursor-pointer"><Upload size={14} /> Import<input type="file" accept=".json" className="hidden" onChange={importPb} /></label>
@@ -128,11 +128,11 @@ export function PlaybooksPage() {
                   <div className="text-[10px] text-fg-subtle uppercase tracking-wide">runs</div>
                 </div>
                 <div className="rounded-md bg-panel-2 border border-border/60 py-1.5">
-                  <div className="text-[15px] font-semibold tabnum" style={{ color: 'var(--sev-success-fg)' }}>{p.runs ? `${p.successRate.toFixed(0)}%` : '—'}</div>
+                  <div className="text-[15px] font-semibold tabnum" style={{ color: 'var(--sev-success-fg)' }}>{p.runs ? `${p.successRate.toFixed(0)}%` : '-'}</div>
                   <div className="text-[10px] text-fg-subtle uppercase tracking-wide">success</div>
                 </div>
                 <div className="rounded-md bg-panel-2 border border-border/60 py-1.5">
-                  <div className="text-[15px] font-semibold tabnum">{p.avgMs ? fmtDur(p.avgMs) : '—'}</div>
+                  <div className="text-[15px] font-semibold tabnum">{p.avgMs ? fmtDur(p.avgMs) : '-'}</div>
                   <div className="text-[10px] text-fg-subtle uppercase tracking-wide">avg</div>
                 </div>
               </div>
@@ -149,7 +149,7 @@ export function PlaybooksPage() {
         </div>
       )}
 
-      {/* Templates gallery — the real seeded playbooks */}
+      {/* Templates gallery - the real seeded playbooks */}
       <Modal open={templatesOpen} onClose={() => setTemplatesOpen(false)} title="Playbook catalog" width={760}>
         <p className="text-[12px] text-fg-subtle mb-3">
           Every playbook compiles to a validated DAG before activation. Simulated response nodes are audited and never contact live systems.

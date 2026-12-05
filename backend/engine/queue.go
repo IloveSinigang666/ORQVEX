@@ -1,6 +1,6 @@
-// Queue is the execution-dispatch abstraction (locked rule: no Redis on the
+﻿// Queue is the execution-dispatch abstraction (locked rule: no Redis on the
 // desktop). The lab runs it on Redis Streams consumer groups; the desktop
-// runs an in-process channel — single-user desktop needs no consumer groups.
+// runs an in-process channel - single-user desktop needs no consumer groups.
 // Executor semantics (retries with exponential backoff + jitter, per-node
 // timeouts, cancellation, lease-based recovery) live in the Engine and are
 // identical for both.
@@ -36,7 +36,7 @@ type Queue interface {
 // RedisQueue dispatches executions through a Redis Streams consumer group.
 // Behavior is byte-identical to the pre-abstraction worker: group creation
 // is idempotent, messages are read with BLOCK, and the message is acked
-// only after handle returns (a crash leaves it pending — recovery is the
+// only after handle returns (a crash leaves it pending - recovery is the
 // DB-lease sweep, exactly as before).
 type RedisQueue struct {
 	rdb       *redis.Client
@@ -115,7 +115,7 @@ func isBusyGroupErr(err error) bool {
 // MemoryQueue dispatches executions through a buffered channel. No consumer
 // groups, no persistence: items still queued at shutdown stay `queued` in
 // the database and are re-dispatched on the next boot via
-// Worker.RequeueQueued — the in-process form of resume-on-restart. Zero
+// Worker.RequeueQueued - the in-process form of resume-on-restart. Zero
 // duplicate node effects are guaranteed by the engine's lease claim +
 // markNodesFromHistory, identical to the Redis path.
 type MemoryQueue struct {

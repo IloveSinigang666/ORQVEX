@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react'
+﻿import { useState, useRef, useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import {
@@ -140,7 +140,7 @@ export function Topbar() {
             style={{ borderRadius: 'var(--radius-pill)', border: '1px solid var(--border)' }}>
             <span className="flex items-center justify-center rounded-full text-[10px] font-semibold shrink-0"
               style={{ width: 24, height: 24, background: 'var(--accent-soft)', color: 'var(--accent)' }}>
-              {session?.name.split(' ').map((p) => p[0]).slice(0, 2).join('') ?? '—'}
+              {session?.name.split(' ').map((p) => p[0]).slice(0, 2).join('') ?? '-'}
             </span>
             <span className="hidden lg:block text-left leading-tight">
               <span className="block text-[12px] font-medium">{session?.name.split(' ')[0]}</span>

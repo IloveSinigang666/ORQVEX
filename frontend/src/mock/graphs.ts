@@ -1,4 +1,4 @@
-// Builder workflow graph templates. Plain objects converted to React Flow
+﻿// Builder workflow graph templates. Plain objects converted to React Flow
 // state by the builder page.
 
 export interface GraphNodeSeed {
@@ -34,7 +34,7 @@ const suspiciousIp: GraphSeed = {
     { id: 'threshold', kind: 'condition.threshold', label: 'Abuse score check', position: { x: 640, y: 300 },
       config: { value: '{{ nodes.abuseipdb.score }}', op: '>=', threshold: 70 } },
     { id: 'incident', kind: 'incident.create', label: 'Create incident', position: { x: 960, y: 120 },
-      config: { title: 'Malicious IP activity — {{ nodes.webhook.payload.indicators[0].value }}', severity: 'high', priority: 'P2', assignee: 'unassigned' } },
+      config: { title: 'Malicious IP activity - {{ nodes.webhook.payload.indicators[0].value }}', severity: 'high', priority: 'P2', assignee: 'unassigned' } },
     { id: 'approval', kind: 'approval.gate', label: 'Approve firewall block', position: { x: 1240, y: 120 },
       config: { roles: ['approver', 'admin'], ttl_hours: 4, escalate: 'admin', on_expire: 'timeout execution' } },
     { id: 'block', kind: 'response.block_ip', label: 'Block IP', position: { x: 1540, y: 40 },
@@ -44,7 +44,7 @@ const suspiciousIp: GraphSeed = {
     { id: 'log', kind: 'util.log', label: 'Log benign verdict', position: { x: 960, y: 480 },
       config: { level: 'info', message: 'IP {{ nodes.webhook.payload.indicators[0].value }} below triage threshold ({{ nodes.abuseipdb.score }}/100)' } },
     { id: 'inapp', kind: 'notify.in_app', label: 'Notify assignee', position: { x: 1240, y: 480 },
-      config: { roles: ['analyst'], message: 'Low-confidence IP auto-closed — {{ nodes.webhook.payload.indicators[0].value }}' } },
+      config: { roles: ['analyst'], message: 'Low-confidence IP auto-closed - {{ nodes.webhook.payload.indicators[0].value }}' } },
   ],
   edges: [
     { id: 'e1', source: 'webhook', target: 'abuseipdb' },
@@ -75,11 +75,11 @@ const phishing: GraphSeed = {
     { id: 'cond', kind: 'condition.if', label: 'Malicious?', position: { x: 880, y: 260 },
       config: { expression: '{{ nodes.vt.detections }} >= 3 || {{ nodes.threatfox.iocs }} > 0' } },
     { id: 'incident', kind: 'incident.create', label: 'Create case', position: { x: 1160, y: 120 },
-      config: { title: 'Phishing campaign — {{ nodes.alert.alert.title }}', severity: 'high', priority: 'P2', assignee: 'Derek Okafor' } },
+      config: { title: 'Phishing campaign - {{ nodes.alert.alert.title }}', severity: 'high', priority: 'P2', assignee: 'Derek Okafor' } },
     { id: 'task', kind: 'incident.task', label: 'Assign review', position: { x: 1440, y: 120 },
       config: { title: 'Review phishing evidence & purge mailbox copies', assignee: 'Derek Okafor', due_hours: 8 } },
     { id: 'close', kind: 'util.log', label: 'Log benign', position: { x: 1160, y: 400 },
-      config: { level: 'info', message: 'URLs in test message rated benign — authorized lab sample' } },
+      config: { level: 'info', message: 'URLs in test message rated benign - authorized lab sample' } },
   ],
   edges: [
     { id: 'p1', source: 'alert', target: 'extract' },

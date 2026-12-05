@@ -1,4 +1,4 @@
-import { NOW, MIN, HOUR, DAY, mulberry32 } from '../lib/utils'
+﻿import { NOW, MIN, HOUR, DAY, mulberry32 } from '../lib/utils'
 import { NODE_SETS } from './nodesets'
 import type { Execution, NodeRun, NodeRunStatus, ExecStatus, Playbook } from './types'
 
@@ -50,11 +50,11 @@ function mkLogs(kind: string, label: string, status: NodeRunStatus, attempt: num
     lines.push(`[${t}] approval gate opened (roles: approver, admin; ttl: 4h)`)
     lines.push(`[${t}] execution state persisted → waiting_for_approval`)
   } else if (kind.startsWith('response')) {
-    lines.push(`[${t}] SIMULATION MODE — no live system contacted`)
+    lines.push(`[${t}] SIMULATION MODE - no live system contacted`)
     lines.push(`[${t}] action record created: ${label} (audited)`)
   } else if (kind.startsWith('notify')) {
     lines.push(`[${t}] POST https://hooks.slack.com/services/… (payload redacted)`)
-    lines.push(`[${t}] 200 OK — delivered to #soc-alerts`)
+    lines.push(`[${t}] 200 OK - delivered to #soc-alerts`)
   } else {
     lines.push(`[${t}] node executed (input size: ${Math.floor(rnd() * 900) + 100} B)`)
   }
@@ -62,7 +62,7 @@ function mkLogs(kind: string, label: string, status: NodeRunStatus, attempt: num
     lines.push(`[${t}] ERROR: upstream timeout after 10s (attempt ${attempt})`)
   }
   if (attempt > 1 && status === 'succeeded') {
-    lines.push(`[${t}] retry attempt ${attempt} after backoff — succeeded`)
+    lines.push(`[${t}] retry attempt ${attempt} after backoff - succeeded`)
   }
   return lines
 }
@@ -92,7 +92,7 @@ function mkNodeRuns(seed: number, status: ExecStatus, playbookId?: string): Node
       durMs: Math.floor(r() * 4000) + (kind.startsWith('intel') ? 1500 : 200),
       attempt,
       logs: mkLogs(kind, label, st, attempt),
-      error: st === 'failed' ? 'Upstream timeout after 10s — SIEM did not respond' : st === 'timed_out' ? 'Node exceeded configured timeout (30s)' : undefined,
+      error: st === 'failed' ? 'Upstream timeout after 10s - SIEM did not respond' : st === 'timed_out' ? 'Node exceeded configured timeout (30s)' : undefined,
     })
   }
   return out

@@ -1,4 +1,4 @@
-package expr
+﻿package expr
 
 import (
 	"strings"
@@ -34,7 +34,7 @@ func TestEvalBasics(t *testing.T) {
 		{"contains(alert.severity, 'crit')", true},
 		{"!(alert.severity == 'low')", true},
 		{"(1 + 2) < 4 && true", true},
-		{"'ip=' + alert.indicators[0].value", nil}, // no + operator — parse error expected? see below
+		{"'ip=' + alert.indicators[0].value", nil}, // no + operator - parse error expected? see below
 	}
 
 	for _, c := range cases[:9] {
@@ -48,7 +48,7 @@ func TestEvalBasics(t *testing.T) {
 		}
 	}
 
-	// '+' is intentionally not an operator — must be a parse error, not a silent concat.
+	// '+' is intentionally not an operator - must be a parse error, not a silent concat.
 	if _, err := Eval("'ip=' + alert.severity", ctx); err == nil {
 		t.Errorf("expected error for unsupported + operator, got none")
 	}
@@ -60,7 +60,7 @@ func TestEvalRejectsUnsafe(t *testing.T) {
 		"__import__",                              // unknown path
 		"open('/etc/passwd')",                     // non-allowlisted function
 		"eval('1+1')",                             // non-allowlisted function
-		"constructor.constructor('return 1')()",   // junk — parse error
+		"constructor.constructor('return 1')()",   // junk - parse error
 		"alert; require('fs')",                    // ';' unsupported
 		"a.b.c[0].d",                              // unknown path
 	}

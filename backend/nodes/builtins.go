@@ -1,4 +1,4 @@
-package nodes
+﻿package nodes
 
 import (
 	"encoding/json"
@@ -60,7 +60,7 @@ func registerBuiltins(r *Registry) {
 		New:    func() Node { return &intelMitre{} },
 	})
 
-	// Triggers — trivial passthroughs; the engine injects run input.
+	// Triggers - trivial passthroughs; the engine injects run input.
 	r.Register(Definition{
 		Type: "trigger.manual", Label: "Manual run", Category: CategoryTrigger,
 		Desc: "Started by an analyst from the UI", Inputs: 0, Outputs: 1,
@@ -227,10 +227,10 @@ func registerBuiltins(r *Registry) {
 		},
 		New: func() Node { return &approvalGate{} },
 	})
-	// Simulated response — by design these NEVER contact live systems.
+	// Simulated response - by design these NEVER contact live systems.
 	r.Register(Definition{
 		Type: "response.block_ip", Label: "Block IP (simulated)", Category: CategoryResponse,
-		Desc: "Firewall deny — SIMULATION ONLY, writes an audited action record", Inputs: 1, Outputs: 1,
+		Desc: "Firewall deny - SIMULATION ONLY, writes an audited action record", Inputs: 1, Outputs: 1,
 		Fields: []FieldDef{
 			{Key: "ip", Label: "IP", Type: "expression", Required: true},
 			{Key: "device", Label: "Firewall", Type: "select", Options: []string{"pfSense HQ", "FortiGate DC-1"}, Default: "pfSense HQ"},
@@ -240,7 +240,7 @@ func registerBuiltins(r *Registry) {
 	})
 	r.Register(Definition{
 		Type: "response.isolate_host", Label: "Isolate host (simulated)", Category: CategoryResponse,
-		Desc: "Network containment — SIMULATION ONLY", Inputs: 1, Outputs: 1,
+		Desc: "Network containment - SIMULATION ONLY", Inputs: 1, Outputs: 1,
 		Fields: []FieldDef{{Key: "asset", Label: "Asset", Type: "expression", Required: true}},
 		New: func() Node { return &responseIsolateHost{} },
 	})
@@ -265,7 +265,7 @@ func bindDeps(typ string, deps *Deps) func() Node {
 	}
 	return func() Node {
 		if c, ok := constructors[typ]; ok {
-			// Deps nil (unit tests) — construct anyway; node errors at exec time.
+			// Deps nil (unit tests) - construct anyway; node errors at exec time.
 			return c(&Deps{})
 		}
 		switch typ {
@@ -334,14 +334,14 @@ func (n *triggerManual) Execute(ec *ExecContext) (map[string]any, error) {
 type triggerAlert struct{}
 
 func (n *triggerAlert) Execute(ec *ExecContext) (map[string]any, error) {
-	ec.Logger.Info("alert trigger — severity %v passed filter", ec.Alert["severity"])
+	ec.Logger.Info("alert trigger - severity %v passed filter", ec.Alert["severity"])
 	return map[string]any{"alert": ec.Alert}, nil
 }
 
 type triggerWebhook struct{}
 
 func (n *triggerWebhook) Execute(ec *ExecContext) (map[string]any, error) {
-	ec.Logger.Info("webhook trigger — payload passthrough")
+	ec.Logger.Info("webhook trigger - payload passthrough")
 	return map[string]any{"payload": ec.Alert}, nil
 }
 

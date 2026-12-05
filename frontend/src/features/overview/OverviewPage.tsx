@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+﻿import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -156,7 +156,7 @@ export function OverviewPage() {
     { key: 'severity', header: 'Severity', width: '100px', render: (i) => <SevBadge sev={i.severity} size="sm" />, sort: (a, b) => rank(a.severity) - rank(b.severity) },
     { key: 'title', header: 'Title', render: (i) => <span className="font-medium">{i.title}</span> },
     { key: 'assignee', header: 'Assignee', width: '170px', render: (i) => (
-      <span className="flex items-center gap-2"><Avatar name={i.assignee} size={22} /><span className="text-[12.5px] text-fg-muted truncate">{i.assignee === 'unassigned' ? '—' : i.assignee}</span></span>
+      <span className="flex items-center gap-2"><Avatar name={i.assignee} size={22} /><span className="text-[12.5px] text-fg-muted truncate">{i.assignee === 'unassigned' ? '-' : i.assignee}</span></span>
     ) },
     { key: 'openTasks', header: 'Open tasks', width: '100px', className: 'text-center', render: (i) => <span className="text-[12.5px]">{i.openTasks}</span> },
     { key: 'status', header: 'Status', width: '120px', render: (i) => <IncidentBadge status={i.status} /> },
@@ -193,17 +193,17 @@ export function OverviewPage() {
 
       {/* ---- Row 1: KPIs ---- */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <KpiCard label="Open incidents" value={incidentsOpen.isLoading ? '—' : openTotal}
+        <KpiCard label="Open incidents" value={incidentsOpen.isLoading ? '-' : openTotal}
           sub={openCritical > 0 ? `${openCritical} critical severity` : 'no critical incidents'}
           status={openCritical > 0 ? { tone: 'critical', label: 'attention' } : { tone: 'success', label: 'stable' }}
           onClick={() => navigate('/incidents')} />
-        <KpiCard label={`Alerts · ${RANGES.find((r) => r.id === range)!.label}`} value={loading ? '—' : windowAlerts.length}
+        <KpiCard label={`Alerts · ${RANGES.find((r) => r.id === range)!.label}`} value={loading ? '-' : windowAlerts.length}
           sub={`${unassigned} unassigned`} onClick={() => navigate('/alerts')} />
-        <KpiCard label="Playbook executions" value={loading ? '—' : windowExecs.length}
+        <KpiCard label="Playbook executions" value={loading ? '-' : windowExecs.length}
           sub={`${active.length} active now`}
           trend={windowExecs.length ? { dir: successRate >= 90 ? 'up' : 'down', text: `${successRate.toFixed(0)}% success`, tone: successRate >= 90 ? 'success' : 'critical' } : undefined}
           onClick={() => navigate('/executions')} />
-        <KpiCard label="Analyst hours saved" value={loading ? '—' : `${hoursSaved}h`}
+        <KpiCard label="Analyst hours saved" value={loading ? '-' : `${hoursSaved}h`}
           sub="0.31h avg per completed run" onClick={() => navigate('/analytics')} />
       </div>
 
@@ -287,7 +287,7 @@ export function OverviewPage() {
               </div>
             ))}
             {!approvals.isLoading && pendingApprovals.length === 0 && (
-              <p className="text-[12px] text-fg-subtle px-1 py-6 text-center">No pending approvals — all clear.</p>
+              <p className="text-[12px] text-fg-subtle px-1 py-6 text-center">No pending approvals - all clear.</p>
             )}
           </div>
           <button className="btn btn-ghost btn-xs mt-2 -ml-2 self-start" onClick={() => navigate('/tasks')}>
@@ -335,7 +335,7 @@ export function OverviewPage() {
                     className="w-full flex items-center gap-2.5 text-[12.5px] py-1.5 px-1.5 -mx-1.5 rounded-md hover:bg-hover transition-colors text-left cursor-pointer">
                     <Dot color={toneBg(tone)} />
                     <span className="flex-1 truncate text-fg-muted">{i.name}</span>
-                    <span className="id-mono text-fg-subtle">{i.healthLatencyMs != null ? `${i.healthLatencyMs}ms` : '—'}</span>
+                    <span className="id-mono text-fg-subtle">{i.healthLatencyMs != null ? `${i.healthLatencyMs}ms` : '-'}</span>
                     <span className="chip" style={{ background: `color-mix(in srgb, ${toneBg(tone)} 12%, transparent)`, color: toneFg(tone) }}>
                       {i.healthStatus}
                     </span>

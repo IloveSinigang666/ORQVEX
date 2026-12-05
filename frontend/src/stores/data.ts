@@ -1,4 +1,4 @@
-import { create } from 'zustand'
+﻿import { create } from 'zustand'
 import { NOW, uid, sleep } from '../lib/utils'
 import { useUi } from './ui'
 import { ALERTS } from '../mock/alerts'
@@ -229,12 +229,12 @@ export const useData = create<DataState>()((set, get) => ({
       nodeRuns: nodeSet.map(([kind, label, cat], i): NodeRun => ({
         id: `nr-${execCounter}-${i}`, nodeId: `${kind}-${i}`, label, kind: cat,
         status: i === 0 ? 'running' : 'pending', startedAt: NOW, durMs: 0, attempt: 1,
-        logs: [`[${new Date(NOW).toISOString()}] execution started — queued node "${label}"`],
+        logs: [`[${new Date(NOW).toISOString()}] execution started - queued node "${label}"`],
       })),
     }
     set((s) => ({ executions: [exec, ...s.executions] }))
     get().auditLog(actor(), 'execution.start', `${exec.id} (${exec.playbookName})`)
-    notify({ title: 'Execution started', body: `${exec.playbookName} — ${exec.id}`, kind: 'execution' })
+    notify({ title: 'Execution started', body: `${exec.playbookName} - ${exec.id}`, kind: 'execution' })
     void get().advanceExecution(exec.id)
     return exec
   },
@@ -259,7 +259,7 @@ export const useData = create<DataState>()((set, get) => ({
             ? { ...e, nodeRuns: e.nodeRuns.map((n, j) => {
                 if (j < idx) return n.status === 'pending' || n.status === 'running' ? { ...n, status: 'succeeded' as NodeRunStatus, durMs: n.durMs || 800 } : n
                 if (j === idx) return { ...n, status: (isApproval ? 'waiting_approval' : 'succeeded') as NodeRunStatus, durMs: n.durMs || 900,
-                  logs: [...n.logs, `[${new Date().toISOString()}] node "${n.label}" ${isApproval ? 'paused — approval required' : 'completed'}`] }
+                  logs: [...n.logs, `[${new Date().toISOString()}] node "${n.label}" ${isApproval ? 'paused - approval required' : 'completed'}`] }
                 return n
               }) }
             : e)),
@@ -273,7 +273,7 @@ export const useData = create<DataState>()((set, get) => ({
             createdAt: Date.now(), expiresAt: Date.now() + 4 * 3_600_000, state: 'pending',
           }
           set((s) => ({ approvals: [approval, ...s.approvals] }))
-          notify({ title: 'Approval required', body: `${approval.action} — expires in 4h`, kind: 'approval' })
+          notify({ title: 'Approval required', body: `${approval.action} - expires in 4h`, kind: 'approval' })
           return
         }
       }
@@ -296,7 +296,7 @@ export const useData = create<DataState>()((set, get) => ({
             : (n.status === 'pending' ? { ...n, status: 'succeeded' as NodeRunStatus, durMs: 600 } : n))) }
         : e)) }))
       const e = get().executions.find((x) => x.id === execId)
-      toast(`Node retried successfully — ${e?.playbookName} completed`)
+      toast(`Node retried successfully - ${e?.playbookName} completed`)
     })()
   },
 
@@ -313,7 +313,7 @@ export const useData = create<DataState>()((set, get) => ({
       const exec = get().executions.find((e) => e.id === apr.executionId)
       if (exec && decision === 'approved') {
         void (async () => {
-          set((s) => ({ executions: s.executions.map((e) => (e.id === apr.executionId ? { ...e, status: 'running', nodeRuns: e.nodeRuns.map((n) => (n.status === 'waiting_approval' ? { ...n, status: 'succeeded' as NodeRunStatus, logs: [...n.logs, `[${new Date().toISOString()}] approved by ${who} — resuming`] } : n)) } : e)) }))
+          set((s) => ({ executions: s.executions.map((e) => (e.id === apr.executionId ? { ...e, status: 'running', nodeRuns: e.nodeRuns.map((n) => (n.status === 'waiting_approval' ? { ...n, status: 'succeeded' as NodeRunStatus, logs: [...n.logs, `[${new Date().toISOString()}] approved by ${who} - resuming`] } : n)) } : e)) }))
           await sleep(1500)
           set((s) => ({
             executions: s.executions.map((e) => (e.id === apr.executionId
@@ -324,7 +324,7 @@ export const useData = create<DataState>()((set, get) => ({
           toast(`${exec.playbookName} resumed and completed`)
         })()
       } else if (exec) {
-        set((s) => ({ executions: s.executions.map((e) => (e.id === apr.executionId ? { ...e, status: 'cancelled', endedAt: Date.now(), nodeRuns: e.nodeRuns.map((n) => (n.status === 'waiting_approval' ? { ...n, status: 'cancelled' as NodeRunStatus, logs: [...n.logs, `[${new Date().toISOString()}] rejected by ${who} — execution halted`] } : n)) } : e)) }))
+        set((s) => ({ executions: s.executions.map((e) => (e.id === apr.executionId ? { ...e, status: 'cancelled', endedAt: Date.now(), nodeRuns: e.nodeRuns.map((n) => (n.status === 'waiting_approval' ? { ...n, status: 'cancelled' as NodeRunStatus, logs: [...n.logs, `[${new Date().toISOString()}] rejected by ${who} - execution halted`] } : n)) } : e)) }))
       }
     }
   },
@@ -351,7 +351,7 @@ export const useData = create<DataState>()((set, get) => ({
       await sleep(800)
       set((s) => ({ credentials: s.credentials.map((c) => (c.id === id ? { ...c, masked: '••••••••••••' + Math.random().toString(16).slice(2, 6), lastRotated: Date.now() } : c)) }))
       get().auditLog(actor(), 'credential.rotate', id)
-      toast('Credential rotated — new envelope key wrapped with master key')
+      toast('Credential rotated - new envelope key wrapped with master key')
     })()
   },
 

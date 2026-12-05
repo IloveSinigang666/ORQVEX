@@ -1,4 +1,4 @@
-// Concrete connectors. Fixture mode is deterministic (seeded by input), so
+﻿// Concrete connectors. Fixture mode is deterministic (seeded by input), so
 // demos, tests and CI never touch live systems; live mode activates per
 // integration when a credential is stored in the vault.
 package integrations
@@ -248,7 +248,7 @@ func postDiscord(ctx context.Context, baseURL string, p map[string]any) (map[str
 // aegisClient talks to the Aegis EDR API (the native Windows app's embedded
 // server). The vault credential is either "email:password" (JWT fetched via
 // POST /api/auth/login, cached for 50 minutes) or a bare API token issued in
-// the EDR's settings — used directly as the bearer, no login round-trip.
+// the EDR's settings - used directly as the bearer, no login round-trip.
 // baseURL comes from the integration row (set per environment on the
 // Integrations page - the EDR is not bound to a fixed host/port).
 type aegisClient struct {
@@ -264,7 +264,7 @@ func (c *aegisClient) jwt(ctx context.Context, baseURL, secret string) (string, 
 		return c.token, nil
 	}
 	// Bare token credential (service token): used directly, never expired
-	// by this client — the EDR revokes/rotates it in its settings.
+	// by this client - the EDR revokes/rotates it in its settings.
 	if !strings.Contains(secret, ":") {
 		if strings.TrimSpace(secret) == "" {
 			return "", fmt.Errorf("aegis-edr credential is empty")
@@ -297,7 +297,7 @@ func (c *aegisClient) jwt(ctx context.Context, baseURL, secret string) (string, 
 
 func (c *aegisClient) call(ctx context.Context, baseURL, method, path, token string, body any) (map[string]any, error) {
 	if baseURL == "" {
-		return nil, fmt.Errorf("aegis-edr: no base URL set — configure it on the integration")
+		return nil, fmt.Errorf("aegis-edr: no base URL set - configure it on the integration")
 	}
 	baseURL = strings.TrimRight(baseURL, "/")
 	var rd io.Reader
@@ -340,7 +340,7 @@ func doJSON(req *http.Request, out any) error {
 }
 
 // registerAegisEDR wires the Aegis EDR response connector. Fixture mode keeps
-// demos deterministic; live mode drives the real EDR API (proposal-only — the
+// demos deterministic; live mode drives the real EDR API (proposal-only - the
 // EDR console still approves every action).
 func registerAegisEDR(f *Framework) {
 	client := &aegisClient{}

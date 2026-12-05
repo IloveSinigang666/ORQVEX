@@ -1,9 +1,9 @@
-// Vault crypto: AES-256-GCM envelope encryption for stored credentials.
-// The master key comes from the active KeyProvider — the lab default reads
+﻿// Vault crypto: AES-256-GCM envelope encryption for stored credentials.
+// The master key comes from the active KeyProvider - the lab default reads
 // SOAR_MASTER_KEY (hex, 32 bytes) or a generated dev keyfile; the desktop
 // service swaps in a DPAPI-protected provider (rule: vault rows decrypt only
 // under the installing user context). Secrets are never logged or returned
-// by the API — only masks.
+// by the API - only masks.
 package integrations
 
 import (

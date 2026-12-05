@@ -1,7 +1,7 @@
-package seed
+﻿package seed
 
 // pgxQueries is the Postgres implementation of Queries. Every statement is
-// the exact SQL previously inlined in the seeder — same idempotency (ON
+// the exact SQL previously inlined in the seeder - same idempotency (ON
 // CONFLICT, existence checks) byte-for-byte. It is the only file in the
 // package allowed to import the pgx driver.
 
@@ -110,7 +110,7 @@ func (s *pgxQueries) InsertDemoIncident(ctx context.Context) error {
 			RETURNING id
 		)
 		INSERT INTO incident_timeline (incident_id, kind, text)
-		SELECT id, 'auto', 'Seeded demo case — credential stuffing investigation (synthetic lab data).' FROM inc
+		SELECT id, 'auto', 'Seeded demo case - credential stuffing investigation (synthetic lab data).' FROM inc
 		RETURNING (SELECT id FROM inc)`)
 	return err
 }

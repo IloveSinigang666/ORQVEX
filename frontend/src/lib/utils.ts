@@ -85,6 +85,16 @@ export function download(filename: string, content: string, type = 'application/
   URL.revokeObjectURL(url)
 }
 
+// Pretty-print a JSON string for display; non-JSON text passes through
+// unchanged (used for raw-event evidence previews).
+export function prettyJson(s: string): string {
+  try {
+    return JSON.stringify(JSON.parse(s), null, 2)
+  } catch {
+    return s
+  }
+}
+
 export function sleep(ms: number) {
   return new Promise<void>((r) => setTimeout(r, ms))
 }

@@ -1,7 +1,7 @@
-// Incident data access. Store is the only way the service talks to the
+﻿// Incident data access. Store is the only way the service talks to the
 // database: the lab runs it on Postgres (pgx_store.go); the desktop service
 // implements it on SQLite. SQL text, scans, transactions and not-found
-// mapping live behind this interface — business rules (priority derivation,
+// mapping live behind this interface - business rules (priority derivation,
 // timeline wording, validation) stay in service.go and are passed in as
 // pre-built timeline text where possible.
 package incidents
@@ -26,7 +26,7 @@ var ErrAssigneeNotFound = errors.New("assignee not found")
 // Store is the incident data access surface. One method per SQL statement
 // site; operations that used to run inside a Service-managed transaction own
 // the whole transaction now. Timeline text is built by the service and passed
-// in so wording cannot drift between drivers — except where the text depends
+// in so wording cannot drift between drivers - except where the text depends
 // on a name resolved inside the transaction (Update assignee, AddTask), which
 // is passed as a callback invoked with the resolved name.
 type Store interface {
@@ -54,8 +54,8 @@ type Store interface {
 	// incident atomically. Returns the note id and created_at.
 	AddNote(ctx context.Context, incidentID uuid.UUID, authorID uuid.UUID, body, timelineText string) (string, time.Time, error)
 	// AddTask inserts a task, resolves the assignee display name (unassigned
-	// when none or unknown), writes the timeline entry — timelineText is
-	// invoked with the resolved name — and touches the incident, atomically.
+	// when none or unknown), writes the timeline entry - timelineText is
+	// invoked with the resolved name - and touches the incident, atomically.
 	AddTask(ctx context.Context, incidentID uuid.UUID, title string, assigneeID *uuid.UUID, due *time.Time, actorID *uuid.UUID, timelineText func(assigneeName string) string) (taskID string, createdAt time.Time, assigneeName string, err error)
 	// SetTaskDone flips a task's done flag; ErrNotFound when the task does
 	// not belong to the incident. The timeline entry is a separate AddTimeline

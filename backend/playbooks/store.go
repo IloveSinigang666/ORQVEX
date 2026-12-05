@@ -1,7 +1,7 @@
-// Playbook data access. Store is the only way the service talks to the
+﻿// Playbook data access. Store is the only way the service talks to the
 // database: the lab runs it on Postgres (pgx_store.go); the desktop service
 // implements it on SQLite. SQL text, scans, transactions and not-found
-// mapping live behind this interface — business rules (validation, graph
+// mapping live behind this interface - business rules (validation, graph
 // compilation, JSON marshaling, success-rate math) stay in service.go and are
 // passed in as pre-marshaled compiled JSON.
 package playbooks
@@ -19,8 +19,8 @@ var ErrNotFound = errors.New("playbook not found")
 
 // Store is the playbook data access surface. One method per SQL statement
 // site; operations that used to run inside a Service-managed transaction own
-// the whole transaction now. (Service.Get has no SQL of its own — it filters
-// List — so it is not part of the store.)
+// the whole transaction now. (Service.Get has no SQL of its own - it filters
+// List - so it is not part of the store.)
 type Store interface {
 	// List returns all playbooks ordered by name with version/run stats.
 	// SuccessRate is left zero: the service computes it from Runs/Completed.

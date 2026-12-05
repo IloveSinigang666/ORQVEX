@@ -1,4 +1,4 @@
-// Endpoint functions. Every function maps raw API JSON onto shared frontend
+﻿// Endpoint functions. Every function maps raw API JSON onto shared frontend
 // domain types via src/api/types.ts mappers.
 import { api, setTokens, clearTokens, API_BASE } from './client'
 import {
@@ -42,7 +42,7 @@ export async function fetchUsers(): Promise<Array<{ id: string; name: string; em
 export interface WebhookSource {
   id: string
   name: string
-  /** Masked preview only — the raw secret is never returned by the API. */
+  /** Masked preview only - the raw secret is never returned by the API. */
   secretMasked: string
   enabled: boolean
   createdAt: string

@@ -1,4 +1,4 @@
-package integrations
+﻿package integrations
 
 import (
 	"context"
@@ -21,8 +21,8 @@ type IntegrationConfigRow struct {
 // ConfigStore is the integration configuration + call-log data access
 // surface (the integrations and connector_calls tables). The lab runs it on
 // Postgres (pgx_store.go); the desktop service implements it on SQLite.
-// All in-process framework state — limiters, response cache, circuit maps,
-// the lastConfig cache — stays in Framework; the store only reads and
+// All in-process framework state - limiters, response cache, circuit maps,
+// the lastConfig cache - stays in Framework; the store only reads and
 // writes rows. Vault crypto (Encrypt/Decrypt) also stays in the package.
 type ConfigStore interface {
 	// SelectIntegrationConfig reads the integration row for execution

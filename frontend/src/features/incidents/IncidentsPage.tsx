@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react'
+﻿import { useState, type CSSProperties } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
@@ -12,7 +12,7 @@ import {
   addIncidentEvidence, linkAlert, fetchIncidentReport,
 } from '../../api/endpoints'
 import { SevBadge, IncidentBadge, Avatar, Tabs, Modal, EmptyState, CardTitle, toneFg } from '../../components/ui'
-import { fmtDateTime, fmtRel, cn, download } from '../../lib/utils'
+import { fmtDateTime, fmtRel, cn, download, prettyJson } from '../../lib/utils'
 import type { IncidentStatus } from '../../mock/types'
 
 const STATUSES: IncidentStatus[] = ['new', 'triage', 'investigating', 'contained', 'eradicated', 'recovered', 'closed']
@@ -128,7 +128,7 @@ function IncidentDetailPane({ incident }: { incident: NonNullable<ReturnType<typ
 
   const noteMut = useMutation({
     mutationFn: () => addIncidentNote(incident.id, noteDraft.trim()),
-    onSuccess: () => { toast('Note added — audit entry created'); setNoteDraft(''); invalidate() },
+    onSuccess: () => { toast('Note added - audit entry created'); setNoteDraft(''); invalidate() },
     onError: (e) => toast(e instanceof Error ? e.message : 'add note failed', 'error'),
   })
 
@@ -147,7 +147,7 @@ function IncidentDetailPane({ incident }: { incident: NonNullable<ReturnType<typ
   const evidenceMut = useMutation({
     mutationFn: () => addIncidentEvidence(incident.id, `evidence-${Date.now().toString(36)}.json`,
       JSON.stringify({ attachedBy: me, attachedAt: new Date().toISOString(), incident: incident.ref })),
-    onSuccess: () => { toast('Evidence attached — audit entry created'); invalidate() },
+    onSuccess: () => { toast('Evidence attached - audit entry created'); invalidate() },
     onError: (e) => toast(e instanceof Error ? e.message : 'attach failed', 'error'),
   })
 
@@ -192,7 +192,7 @@ function IncidentDetailPane({ incident }: { incident: NonNullable<ReturnType<typ
             </div>
             <button className="btn btn-secondary" onClick={openReport}><FileText size={13} /> Report</button>
             {incident.status !== 'closed' && (
-              <button className="btn btn-primary" onClick={() => { statusMut.mutate({ status: 'closed' }); toast(`${incident.ref} closed — closure recorded in timeline + audit`, 'info') }}>
+              <button className="btn btn-primary" onClick={() => { statusMut.mutate({ status: 'closed' }); toast(`${incident.ref} closed - closure recorded in timeline + audit`, 'info') }}>
                 <CircleCheck size={13} /> Close
               </button>
             )}
@@ -328,7 +328,7 @@ function IncidentDetailPane({ incident }: { incident: NonNullable<ReturnType<typ
                       <span className="text-[12.5px] font-medium flex-1">{ev.name}</span>
                       <span className="text-[10.5px] text-fg-subtle font-mono">{ev.size} · {fmtDateTime(ev.capturedAt)}</span>
                     </div>
-                    {ev.preview && <pre className="font-mono text-[10.5px] leading-4 bg-panel-2 border border-border rounded p-2 mt-2 overflow-x-auto whitespace-pre-wrap">{ev.preview}</pre>}
+                    {ev.preview && <pre className="font-mono text-[10.5px] leading-4 bg-panel-2 border border-border rounded p-2 mt-2 overflow-x-auto whitespace-pre-wrap">{prettyJson(ev.preview)}</pre>}
                   </div>
                 ))}
               </div>
@@ -339,7 +339,7 @@ function IncidentDetailPane({ incident }: { incident: NonNullable<ReturnType<typ
           {tab === 'notes' && (
             <section className="card p-5">
               <CardTitle title="Notes" sub={`${incident.notes.length} entries`} />
-              <textarea className="input" rows={3} placeholder="Add an analyst note — timestamped and audit-logged…" value={noteDraft} onChange={(e) => setNoteDraft(e.target.value)} />
+              <textarea className="input" rows={3} placeholder="Add an analyst note - timestamped and audit-logged…" value={noteDraft} onChange={(e) => setNoteDraft(e.target.value)} />
               <div className="flex justify-end mt-2">
                 <button className="btn btn-primary btn-xs" disabled={!noteDraft.trim() || noteMut.isPending}
                   onClick={() => noteMut.mutate()}>
@@ -364,8 +364,8 @@ function IncidentDetailPane({ incident }: { incident: NonNullable<ReturnType<typ
         </div>
       </div>
 
-      {/* Report modal — real markdown from GET /incidents/{id}/report */}
-      <Modal open={reportOpen} onClose={() => setReportOpen(false)} title={`Investigation report — ${incident.ref}`} width={680}>
+      {/* Report modal - real markdown from GET /incidents/{id}/report */}
+      <Modal open={reportOpen} onClose={() => setReportOpen(false)} title={`Investigation report - ${incident.ref}`} width={680}>
         <p className="text-[12px] text-fg-subtle mb-3">Assembled server-side from the audit-backed timeline, linked alerts, tasks and notes.</p>
         <div className="rounded-md border border-border bg-panel-2 p-3 max-h-[340px] overflow-y-auto">
           <pre className="font-mono text-[11px] leading-4 whitespace-pre-wrap">{reportMd}</pre>
@@ -384,14 +384,14 @@ function IncidentDetailPane({ incident }: { incident: NonNullable<ReturnType<typ
         <div className="px-5 pb-4">
           <div className="rounded-md px-3 py-2 text-[12px] flex items-center gap-2"
             style={{ background: 'var(--sev-success-bg)', color: 'var(--sev-success-fg)', border: '1px solid var(--sev-success-border)' }}>
-            <CircleCheck size={14} /> Case closed — every change above is preserved in the immutable audit chain.
+            <CircleCheck size={14} /> Case closed - every change above is preserved in the immutable audit chain.
           </div>
         </div>
       )}
       <div className="px-5 pb-4">
         <div className="rounded-md border border-border bg-panel-2 px-3 py-2 text-[12px] text-fg-muted flex items-center gap-2">
           <CircleAlert size={14} style={{ color: 'var(--sev-warning-fg)' }} />
-          Every mutation on this page wrote a timeline entry and an audit-log record — check Settings → Audit log.
+          Every mutation on this page wrote a timeline entry and an audit-log record - check Settings → Audit log.
         </div>
       </div>
     </div>
