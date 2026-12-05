@@ -29,6 +29,13 @@
   --radius-card: 12px;
   --radius-ctl: 8px;
   --radius-pill: 999px;
+
+  /* Device bezel: uniform frame around the app screen */
+  --bezel: 12px;
+  --bezel-bg: linear-gradient(150deg, #FBFCFD 0%, #E6EAF0 28%, #C9D1DB 70%, #DDE2E9 100%);
+  --bezel-border: rgba(15, 23, 42, 0.12);
+  --bezel-rim: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 0 0 1px rgba(255, 255, 255, 0.4);
+  --screen-inset: inset 0 0 0 1px rgba(15, 23, 42, 0.1), inset 0 1px 2px rgba(15, 23, 42, 0.06);
 }
 
 /* ---- Light theme ---- */
@@ -76,7 +83,7 @@
   color-scheme: dark;
   /* Neutral charcoal surfaces (reference: dark dashboard with violet accent) */
   --outer: #0C0C0C;
-  --bg: #141414;
+  --bg: #0B0B0B;
   --panel: #1B1B1B;
   --panel-2: #212121;
   --sidebar: rgba(27, 27, 27, 0.9);
@@ -91,10 +98,16 @@
   --accent-fg: #FFFFFF;
   --accent-soft: rgba(139, 92, 246, 0.14);
 
-  --glass-shell-bg: rgba(20, 20, 20, 0.78);
-  --glass-bar-bg: rgba(20, 20, 20, 0.84);
+  --glass-shell-bg: rgba(9, 9, 9, 0.9);
+  --glass-bar-bg: rgba(14, 14, 14, 0.88);
   --glass-pop-bg: rgba(33, 33, 33, 0.95);
   --glass-border: rgba(64, 64, 64, 0.5);
+
+  /* Near-black graphite device frame */
+  --bezel-bg: linear-gradient(150deg, #2E2E2E 0%, #171717 24%, #060606 62%, #101010 100%);
+  --bezel-border: rgba(255, 255, 255, 0.07);
+  --bezel-rim: inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 0 0 1px rgba(0, 0, 0, 0.55);
+  --screen-inset: inset 0 0 0 1px rgba(0, 0, 0, 0.5), inset 0 1px 2px rgba(0, 0, 0, 0.4);
 
   /* Shell stands out: thin light rim + soft violet ambient light bleeding
      from behind the floating shell (reference mockup). */
@@ -214,37 +227,61 @@ body::before {
   padding: 4dvh 4vw;
 }
 
+/* Device-style frame: thin uniform bezel around a recessed screen. */
 .app-shell {
   display: flex;
   width: 100%;
   height: 100%;
   max-width: 1600px;
   max-height: 1000px;
-  border-radius: var(--radius-shell);
-  border: 1px solid var(--glass-border);
-  background: var(--glass-shell-bg);
-  box-shadow: var(--shadow-shell);
+  padding: var(--bezel);
+  border-radius: calc(var(--radius-shell) + var(--bezel));
+  border: 1px solid var(--bezel-border);
+  background: var(--bezel-bg);
+  box-shadow: var(--bezel-rim), var(--shadow-shell);
   overflow: hidden;
   position: relative;
-  transition: border-radius 250ms cubic-bezier(0.32, 0.72, 0, 1), max-width 250ms cubic-bezier(0.32, 0.72, 0, 1), max-height 250ms cubic-bezier(0.32, 0.72, 0, 1);
+  transition: border-radius 250ms cubic-bezier(0.32, 0.72, 0, 1), padding 250ms cubic-bezier(0.32, 0.72, 0, 1), max-width 250ms cubic-bezier(0.32, 0.72, 0, 1), max-height 250ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-/* maximize/restore control target */
+/* The screen proper: clipped, positioned context for overlays/toasts. */
+.app-screen {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  position: relative;
+  border-radius: var(--radius-shell);
+  background: var(--glass-shell-bg);
+  box-shadow: var(--screen-inset);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* maximize/restore control target: bezel off, screen fills the window */
 .app-shell.maximized {
   max-width: none;
   max-height: none;
+  padding: 0;
   border-radius: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
 }
+.app-shell.maximized .app-screen { border-radius: 0; }
 
 /* Tablet: tighter margins */
 @media (max-width: 1279px) {
   #root { padding: 2.5dvh 2vw; }
+  :root { --bezel: 10px; }
 }
 
 /* Mobile: fullscreen shell, no chrome margins (§15) */
 @media (max-width: 767px) {
   #root { padding: 0; }
-  .app-shell { border-radius: 0; border: none; max-height: none; }
+  :root { --bezel: 0px; }
+  .app-shell { border-radius: 0; border: none; max-height: none; padding: 0; background: none; }
+  .app-screen { border-radius: 0; }
 }
 
 /* ============================================================================
@@ -280,7 +317,7 @@ body::before {
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .glass-bar { background: var(--panel); }
   .glass-pop { background: var(--panel); }
-  .app-shell { background: var(--bg); }
+  .app-screen { background: var(--bg); }
 }
 
 /* ============================================================================
