@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+﻿import { useEffect } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useUi } from './stores/ui'
@@ -31,7 +31,7 @@ export default function App() {
   const desktop = isDesktop()
   const hasToken = !!getToken()
 
-  // Desktop: the background service injects the session JWT per request —
+  // Desktop: the background service injects the session JWT per request -
   // no login screen exists. Service health is polled fresh every second;
   // when it is down, the repair screen takes over until it returns.
   const serviceQuery = useServiceStatus()

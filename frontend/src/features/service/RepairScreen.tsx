@@ -1,5 +1,5 @@
-// Repair screen: the desktop UI's view when the background service is down.
-// Polls fresh (never cached — recovery must be detected <1s), auto-starts
+﻿// Repair screen: the desktop UI's view when the background service is down.
+// Polls fresh (never cached - recovery must be detected <1s), auto-starts
 // the service once on mount, and offers a manual restart. App.tsx flips
 // back to the app the moment useServiceStatus reports running.
 import { useEffect, useRef, useState } from 'react'
@@ -42,7 +42,7 @@ export function RepairScreen() {
         <h1 className="text-[16px] font-semibold">SOAR service is not running</h1>
         <p className="mt-1.5 text-[12.5px] text-fg-muted leading-5">
           The dashboard talks to a local background service over a private pipe.
-          It usually starts with the app — trying to bring it back up.
+          It usually starts with the app - trying to bring it back up.
         </p>
 
         <div className="mt-4 rounded-lg border border-border px-3 py-2.5 text-left flex items-start gap-2.5"
@@ -51,7 +51,7 @@ export function RepairScreen() {
           <div className="min-w-0 text-left">
             <div className="text-[12.5px] font-medium">Waiting for the service…</div>
             <div className="text-[11.5px] text-fg-subtle break-words">
-              {status?.running ? 'service is back — opening…' : status?.reason ?? 'probing every second'}
+              {status?.running ? 'service is back - opening…' : status?.reason ?? 'probing every second'}
             </div>
           </div>
         </div>
@@ -68,7 +68,7 @@ export function RepairScreen() {
             style={{ background: 'var(--accent)', color: '#fff' }}>
             <Play size={13} /> {starting ? 'Starting…' : 'Start service'}
           </button>
-          <button onClick={() => setMessage('probe refresh requested — the status polls fresh every second')}
+          <button onClick={() => setMessage('probe refresh requested - the status polls fresh every second')}
             className="inline-flex items-center gap-2 h-9 px-4 rounded-lg text-[12.5px] cursor-pointer border border-border text-fg-muted hover:text-fg">
             <RefreshCw size={13} /> Re-check
           </button>

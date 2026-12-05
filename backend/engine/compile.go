@@ -1,7 +1,7 @@
-// Package engine: workflow compilation and DAG execution.
+﻿// Package engine: workflow compilation and DAG execution.
 // Compile validates a node/edge graph against the node registry and produces
 // the immutable JSONB snapshot the executor consumes. The engine only ever
-// accepts DAGs — cycles are rejected at compile time, never discovered at runtime.
+// accepts DAGs - cycles are rejected at compile time, never discovered at runtime.
 package engine
 
 import (
@@ -119,7 +119,7 @@ func ValidateAndCompile(reg *nodes.Registry, in GraphInput) (*CompiledGraph, err
 		compiled.Nodes = append(compiled.Nodes, *cn)
 	}
 	if triggerCount == 0 {
-		return nil, fmt.Errorf("no trigger node — the workflow can never start")
+		return nil, fmt.Errorf("no trigger node - the workflow can never start")
 	}
 
 	// Edges: endpoint existence, direction, cycle detection.
@@ -171,7 +171,7 @@ func nodeKeys(in GraphInput) []string {
 	return keys
 }
 
-// detectCycle is Kahn's algorithm — leftover nodes mean a cycle.
+// detectCycle is Kahn's algorithm - leftover nodes mean a cycle.
 func detectCycle(adj map[string][]string) error {
 	indeg := make(map[string]int)
 	for src, tgts := range adj {
@@ -207,7 +207,7 @@ func detectCycle(adj map[string][]string) error {
 				cyclic = append(cyclic, id)
 			}
 		}
-		return fmt.Errorf("cyclic dependency detected among nodes %v — the engine only accepts DAGs", cyclic)
+		return fmt.Errorf("cyclic dependency detected among nodes %v - the engine only accepts DAGs", cyclic)
 	}
 	return nil
 }
@@ -242,7 +242,7 @@ func topoSort(keys []string, adj map[string][]string) []string {
 			}
 		}
 	}
-	// Cycles were rejected earlier; any leftovers would be unreachable — append deterministically.
+	// Cycles were rejected earlier; any leftovers would be unreachable - append deterministically.
 	if len(order) < len(keys) {
 		inOrder := make(map[string]bool, len(order))
 		for _, k := range order {

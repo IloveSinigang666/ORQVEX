@@ -1,4 +1,4 @@
-package api
+﻿package api
 
 import (
 	"errors"
@@ -443,7 +443,7 @@ func (s *Server) handleIncidentReport(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var b strings.Builder
-	fmt.Fprintf(&b, "# Incident Report — %s\n\n", d.Ref)
+	fmt.Fprintf(&b, "# Incident Report - %s\n\n", d.Ref)
 	fmt.Fprintf(&b, "- **Title:** %s\n", d.Title)
 	fmt.Fprintf(&b, "- **Severity / priority:** %s / %s\n", d.Severity, d.Priority)
 	fmt.Fprintf(&b, "- **Status:** %s\n", d.Status)
@@ -452,7 +452,7 @@ func (s *Server) handleIncidentReport(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprintf(&b, "- **Linked alerts:** %d\n\n", len(d.AlertIDs))
 	b.WriteString("## Timeline\n")
 	for _, t := range d.Timeline {
-		fmt.Fprintf(&b, "- `%s` **%s** — %s\n", t.TS.UTC().Format(time.RFC3339), t.Actor, t.Text)
+		fmt.Fprintf(&b, "- `%s` **%s** - %s\n", t.TS.UTC().Format(time.RFC3339), t.Actor, t.Text)
 	}
 	b.WriteString("\n## Tasks\n")
 	for _, t := range d.Tasks {
@@ -460,7 +460,7 @@ func (s *Server) handleIncidentReport(w http.ResponseWriter, r *http.Request) {
 		if t.Done {
 			mark = "x"
 		}
-		fmt.Fprintf(&b, "- [%s] %s — %s\n", mark, t.Title, t.Assignee)
+		fmt.Fprintf(&b, "- [%s] %s - %s\n", mark, t.Title, t.Assignee)
 	}
 	b.WriteString("\n## Notes\n")
 	for _, n := range d.Notes {

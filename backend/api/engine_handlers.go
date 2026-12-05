@@ -1,4 +1,4 @@
-package api
+﻿package api
 
 import (
 	"encoding/json"
@@ -43,7 +43,7 @@ func (s *Server) handleListNodeTypes(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"items": items})
 }
 
-// handleValidateGraph compiles without persisting — the builder's Validate
+// handleValidateGraph compiles without persisting - the builder's Validate
 // button and the authoritative pre-save check.
 func (s *Server) handleValidateGraph(w http.ResponseWriter, r *http.Request) {
 	var body struct {

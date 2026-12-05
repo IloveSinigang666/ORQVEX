@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   ReactFlow, Controls, MiniMap, addEdge,
@@ -49,7 +49,7 @@ function CatalogProvider({ children }: { children: React.ReactNode }) {
   return <CatalogContext.Provider value={catalog}>{children}</CatalogContext.Provider>
 }
 
-// Convert RF state to the server GraphInput wire format (nodes + edges only —
+// Convert RF state to the server GraphInput wire format (nodes + edges only -
 // metadata travels at the top level of create requests).
 function toGraph(nodes: RFNode[], edges: Edge[]): GraphForSave {
   return {

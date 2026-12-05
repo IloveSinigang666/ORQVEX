@@ -1,6 +1,6 @@
-// Typed API wrapper. On web this speaks fetch to the Go API with a Bearer
+﻿// Typed API wrapper. On web this speaks fetch to the Go API with a Bearer
 // token from localStorage; on desktop the same calls ride the control pipe
-// via the transport abstraction (the service injects the JWT per request —
+// via the transport abstraction (the service injects the JWT per request -
 // the UI holds no token). A 401 anywhere clears the web session so the app
 // falls back to the login screen.
 import { transport, isDesktop } from './transport'
@@ -53,7 +53,7 @@ export async function api<T>(path: string, opts: ApiOptions = {}): Promise<T> {
   const res = await transport.call(method, path, body, headers)
 
   if (res.status === 401 && token) {
-    // Session expired or revoked — force re-login on next render (web).
+    // Session expired or revoked - force re-login on next render (web).
     clearTokens()
   }
   if (res.status === 0) {

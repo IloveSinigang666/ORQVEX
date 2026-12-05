@@ -1,10 +1,10 @@
-package seed
+﻿package seed
 
 // Queries is the seed data-access surface: one method per SQL statement
 // site in the seeder, with the statement text owned by the store
 // implementation (pgx here; the desktop service implements the same
 // interface on SQLite). All idempotency (ON CONFLICT, existence checks)
-// lives in the implementations — the service code only decides what to
+// lives in the implementations - the service code only decides what to
 // seed and in which order.
 
 import (

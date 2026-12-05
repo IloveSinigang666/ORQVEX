@@ -1,4 +1,4 @@
-// Engine storage contract: every SQL statement site the executor, worker and
+﻿// Engine storage contract: every SQL statement site the executor, worker and
 // approval flows touch, behind one interface. Postgres lives in pgx_store.go;
 // the desktop service implements the same methods on SQLite. One method per
 // statement site; transactional multi-statement flows are single methods so
@@ -42,7 +42,7 @@ type Store interface {
 	// UpsertNodeSkipped writes the skipped row for a pruned node.
 	UpsertNodeSkipped(ctx context.Context, execID uuid.UUID, nodeKey, nodeType, label string) error
 	// UpdateNodeCompletion marks the running attempt row terminal. Only the
-	// attempt row that actually ran may transition — stale rows from
+	// attempt row that actually ran may transition - stale rows from
 	// interrupted runs must never be resurrected.
 	UpdateNodeCompletion(ctx context.Context, execID uuid.UUID, nodeKey string, attempt int, status string, output []byte, errMsg string) error
 	// CancelPendingNodes cancels every non-terminal node row of the run.
@@ -90,7 +90,7 @@ type Store interface {
 	// GetApprovalTarget reads an approval request's execution/node/state.
 	GetApprovalTarget(ctx context.Context, approvalID uuid.UUID) (ApprovalTarget, error)
 	// DecideApproval applies the decision transaction (approval row, node row,
-	// execution status, notification — branch per decision).
+	// execution status, notification - branch per decision).
 	DecideApproval(ctx context.Context, d ApprovalDecision) error
 	// ExpireApprovalRequests expires overdue pending approvals and returns
 	// the affected rows.

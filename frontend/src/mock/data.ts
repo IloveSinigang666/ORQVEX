@@ -1,4 +1,4 @@
-import { NOW, HOUR, DAY, mulberry32 } from '../lib/utils'
+﻿import { NOW, HOUR, DAY, mulberry32 } from '../lib/utils'
 import type {
   AppUser, Integration, Credential, Approval, NotificationItem, AuditEntry, Incident,
 } from './types'
@@ -44,13 +44,13 @@ export const USER_BY_NAME = Object.fromEntries(USERS.map((u) => [u.name, u]))
 
 export const INTEGRATIONS: Integration[] = [
   { id: 'int-wazuh', name: 'Wazuh SIEM', category: 'siem', status: 'healthy', enabled: true, latencyMs: 142, callsToday: 8412, rateLimitUsed: 34, lastCheck: NOW - 40_000,
-    description: 'Primary SIEM — alert ingestion & historical search', authType: 'api_key', fixtures: false, allowedDomains: ['wazuh.corp.internal'] },
+    description: 'Primary SIEM - alert ingestion & historical search', authType: 'api_key', fixtures: false, allowedDomains: ['wazuh.corp.internal'] },
   { id: 'int-splunk', name: 'Splunk ES', category: 'siem', status: 'healthy', enabled: true, latencyMs: 210, callsToday: 1204, rateLimitUsed: 12, lastCheck: NOW - 65_000,
     description: 'Notable event polling & search', authType: 'api_key', fixtures: false, allowedDomains: ['splunk.corp.internal'] },
   { id: 'int-cs', name: 'CrowdStrike Falcon', category: 'edr', status: 'healthy', enabled: true, latencyMs: 98, callsToday: 3421, rateLimitUsed: 21, lastCheck: NOW - 30_000,
     description: 'Endpoint detections & simulated containment', authType: 'oauth', fixtures: false, allowedDomains: ['api.crowdstrike.com'] },
   { id: 'int-s1', name: 'SentinelOne', category: 'edr', status: 'degraded', enabled: true, latencyMs: 1874, callsToday: 188, rateLimitUsed: 91, lastCheck: NOW - 120_000,
-    description: 'Secondary EDR — degraded (rate limit pressure)', authType: 'api_key', fixtures: false, allowedDomains: ['api.sentinelone.net'] },
+    description: 'Secondary EDR - degraded (rate limit pressure)', authType: 'api_key', fixtures: false, allowedDomains: ['api.sentinelone.net'] },
   { id: 'int-abuseipdb', name: 'AbuseIPDB', category: 'tip', status: 'healthy', enabled: true, latencyMs: 385, callsToday: 2140, rateLimitUsed: 43, lastCheck: NOW - 55_000,
     description: 'IP reputation & abuse confidence', authType: 'api_key', fixtures: true, allowedDomains: ['api.abuseipdb.com'] },
   { id: 'int-vt', name: 'VirusTotal', category: 'tip', status: 'healthy', enabled: true, latencyMs: 512, callsToday: 1834, rateLimitUsed: 61, lastCheck: NOW - 50_000,
@@ -87,7 +87,7 @@ export const CREDENTIALS: Credential[] = [
 // ---- Approvals -------------------------------------------------------------------
 
 export const APPROVALS: Approval[] = [
-  { id: 'apr-01', action: 'Block IP on perimeter firewall', detail: '185.220.101.45 — AbuseIPDB confidence 100, Tor exit node. Rule TTL 24h on pfSense HQ.', severity: 'critical', requestedBy: 'Suspicious IP Investigation v3', playbookName: 'Suspicious IP Investigation', executionId: 'exe-0112', alertRef: 'ALT-4129', createdAt: NOW - 26 * 60_000, expiresAt: NOW + 3.5 * HOUR, state: 'pending' },
+  { id: 'apr-01', action: 'Block IP on perimeter firewall', detail: '185.220.101.45 - AbuseIPDB confidence 100, Tor exit node. Rule TTL 24h on pfSense HQ.', severity: 'critical', requestedBy: 'Suspicious IP Investigation v3', playbookName: 'Suspicious IP Investigation', executionId: 'exe-0112', alertRef: 'ALT-4129', createdAt: NOW - 26 * 60_000, expiresAt: NOW + 3.5 * HOUR, state: 'pending' },
   { id: 'apr-02', action: 'Isolate endpoint WS-FIN-2041', detail: 'CrowdStrike detected C2 beaconing (T1071). Network containment until analyst review.', severity: 'critical', requestedBy: 'Endpoint Security Incident Review v2', playbookName: 'Endpoint Security Incident Review', executionId: 'exe-0114', alertRef: 'ALT-4131', createdAt: NOW - 52 * 60_000, expiresAt: NOW + 2 * HOUR + 8 * 60_000, state: 'pending' },
   { id: 'apr-03', action: 'Disable account svc_backup', detail: '47 failed authentications from 3 countries in 10 minutes (T1110). Disable Entra ID account.', severity: 'high', requestedBy: 'Repeated Auth Failure Investigation v4', playbookName: 'Repeated Authentication Failure Investigation', executionId: 'exe-0110', alertRef: 'ALT-4122', createdAt: NOW - 1.6 * HOUR, expiresAt: NOW + 40 * 60_000, state: 'pending' },
   { id: 'apr-04', action: 'Quarantine file on LT-ENG-117', detail: 'SHA256 e3b0c4…b855 matched 41/70 engines (T1204). Quarantine pending approval.', severity: 'high', requestedBy: 'File Hash Reputation Enrichment v2', playbookName: 'File Hash Reputation Enrichment', executionId: 'exe-0108', alertRef: 'ALT-4118', createdAt: NOW - 2.2 * HOUR, expiresAt: NOW + 20 * 60_000, state: 'pending' },
@@ -95,21 +95,21 @@ export const APPROVALS: Approval[] = [
 ]
 
 export const APPROVAL_HISTORY: Approval[] = [
-  { id: 'aprh-01', action: 'Block IP 45.133.1.87', detail: 'Approved — added to perimeter deny list (TTL 7d).', severity: 'high', requestedBy: 'Suspicious IP Investigation v3', playbookName: 'Suspicious IP Investigation', createdAt: NOW - 28 * HOUR, expiresAt: NOW - 24 * HOUR, state: 'approved', decidedBy: 'Sarah Lindqvist', decidedAt: NOW - 27.8 * HOUR, comment: 'Confirmed malicious via MISP event 4471.' },
-  { id: 'aprh-02', action: 'Isolate host SRV-EXCH02', detail: 'Rejected — production mail server, escalate to change window instead.', severity: 'critical', requestedBy: 'Endpoint Security Incident Review v2', playbookName: 'Endpoint Security Incident Review', createdAt: NOW - 2.1 * DAY, expiresAt: NOW - 1.9 * DAY, state: 'rejected', decidedBy: 'Sarah Lindqvist', decidedAt: NOW - 2 * DAY, comment: 'Too disruptive. Schedule maintenance window with IT first.' },
-  { id: 'aprh-03', action: 'Block domain cdn-metrics[.]com', detail: 'Approved — DNS sinkhole applied on dns-corp-01.', severity: 'high', requestedBy: 'Phishing Email Analysis v3', playbookName: 'Phishing Email Analysis', createdAt: NOW - 3 * DAY, expiresAt: NOW - 2.8 * DAY, state: 'approved', decidedBy: 'Tristan Reyes', decidedAt: NOW - 2.9 * DAY, comment: '' },
-  { id: 'aprh-04', action: 'Disable account j.weber', detail: 'Expired — no decision within TTL. Escalated to CISO per policy.', severity: 'medium', requestedBy: 'Repeated Auth Failure Investigation v4', playbookName: 'Repeated Authentication Failure Investigation', createdAt: NOW - 5 * DAY, expiresAt: NOW - 4.8 * DAY, state: 'expired' },
-  { id: 'aprh-05', action: 'Quarantine file on DB-PROD-03', detail: 'Approved — file quarantined, EDR reference EDR-88121.', severity: 'critical', requestedBy: 'File Hash Reputation Enrichment v2', playbookName: 'File Hash Reputation Enrichment', createdAt: NOW - 6 * DAY, expiresAt: NOW - 5.8 * DAY, state: 'approved', decidedBy: 'Sarah Lindqvist', decidedAt: NOW - 5.9 * DAY, comment: 'Ransomware precursor — good catch.' },
+  { id: 'aprh-01', action: 'Block IP 45.133.1.87', detail: 'Approved - added to perimeter deny list (TTL 7d).', severity: 'high', requestedBy: 'Suspicious IP Investigation v3', playbookName: 'Suspicious IP Investigation', createdAt: NOW - 28 * HOUR, expiresAt: NOW - 24 * HOUR, state: 'approved', decidedBy: 'Sarah Lindqvist', decidedAt: NOW - 27.8 * HOUR, comment: 'Confirmed malicious via MISP event 4471.' },
+  { id: 'aprh-02', action: 'Isolate host SRV-EXCH02', detail: 'Rejected - production mail server, escalate to change window instead.', severity: 'critical', requestedBy: 'Endpoint Security Incident Review v2', playbookName: 'Endpoint Security Incident Review', createdAt: NOW - 2.1 * DAY, expiresAt: NOW - 1.9 * DAY, state: 'rejected', decidedBy: 'Sarah Lindqvist', decidedAt: NOW - 2 * DAY, comment: 'Too disruptive. Schedule maintenance window with IT first.' },
+  { id: 'aprh-03', action: 'Block domain cdn-metrics[.]com', detail: 'Approved - DNS sinkhole applied on dns-corp-01.', severity: 'high', requestedBy: 'Phishing Email Analysis v3', playbookName: 'Phishing Email Analysis', createdAt: NOW - 3 * DAY, expiresAt: NOW - 2.8 * DAY, state: 'approved', decidedBy: 'Tristan Reyes', decidedAt: NOW - 2.9 * DAY, comment: '' },
+  { id: 'aprh-04', action: 'Disable account j.weber', detail: 'Expired - no decision within TTL. Escalated to CISO per policy.', severity: 'medium', requestedBy: 'Repeated Auth Failure Investigation v4', playbookName: 'Repeated Authentication Failure Investigation', createdAt: NOW - 5 * DAY, expiresAt: NOW - 4.8 * DAY, state: 'expired' },
+  { id: 'aprh-05', action: 'Quarantine file on DB-PROD-03', detail: 'Approved - file quarantined, EDR reference EDR-88121.', severity: 'critical', requestedBy: 'File Hash Reputation Enrichment v2', playbookName: 'File Hash Reputation Enrichment', createdAt: NOW - 6 * DAY, expiresAt: NOW - 5.8 * DAY, state: 'approved', decidedBy: 'Sarah Lindqvist', decidedAt: NOW - 5.9 * DAY, comment: 'Ransomware precursor - good catch.' },
 ]
 
 // ---- Notifications ------------------------------------------------------------
 
 export const NOTIFICATIONS: NotificationItem[] = [
-  { id: 'ntf-01', ts: NOW - 12 * 60_000, title: 'Approval required', body: 'Block IP 185.220.101.45 on pfSense HQ — expires in 3h 30m', read: false, kind: 'approval' },
-  { id: 'ntf-02', ts: NOW - 30 * 60_000, title: 'Execution failed', body: 'Critical SIEM Alert Triage v5 — node "EDR: fetch alerts" timed out', read: false, kind: 'execution' },
-  { id: 'ntf-03', ts: NOW - 54 * 60_000, title: 'New incident', body: 'INC-2026-0142 created by playbook — credential stuffing against VPN gateway', read: false, kind: 'incident' },
-  { id: 'ntf-04', ts: NOW - 2.5 * HOUR, title: 'Jira integration error', body: 'Authentication failed (401) — check credential cred-jira', read: true, kind: 'system' },
-  { id: 'ntf-05', ts: NOW - 5 * HOUR, title: 'Execution completed', body: 'TI Feed Synchronization — 214 indicators synced from MISP', read: true, kind: 'execution' },
+  { id: 'ntf-01', ts: NOW - 12 * 60_000, title: 'Approval required', body: 'Block IP 185.220.101.45 on pfSense HQ - expires in 3h 30m', read: false, kind: 'approval' },
+  { id: 'ntf-02', ts: NOW - 30 * 60_000, title: 'Execution failed', body: 'Critical SIEM Alert Triage v5 - node "EDR: fetch alerts" timed out', read: false, kind: 'execution' },
+  { id: 'ntf-03', ts: NOW - 54 * 60_000, title: 'New incident', body: 'INC-2026-0142 created by playbook - credential stuffing against VPN gateway', read: false, kind: 'incident' },
+  { id: 'ntf-04', ts: NOW - 2.5 * HOUR, title: 'Jira integration error', body: 'Authentication failed (401) - check credential cred-jira', read: true, kind: 'system' },
+  { id: 'ntf-05', ts: NOW - 5 * HOUR, title: 'Execution completed', body: 'TI Feed Synchronization - 214 indicators synced from MISP', read: true, kind: 'execution' },
   { id: 'ntf-06', ts: NOW - 8 * HOUR, title: 'Approval granted', body: 'Sarah Lindqvist approved: Block IP 45.133.1.87', read: true, kind: 'approval' },
 ]
 
@@ -143,7 +143,7 @@ export const AUDIT: AuditEntry[] = AUDIT_ACTIONS.map(([actor, action, target], i
 // ---- Scheduled jobs ---------------------------------------------------------------
 
 export const SCHEDULED_JOBS = [
-  { id: 'job-01', name: 'TI feed sync — MISP', cron: '0 */6 * * *', playbook: 'Threat Intelligence Feed Synchronization', enabled: true, lastRun: NOW - 1.2 * HOUR, nextRun: NOW + 4.8 * HOUR, lastStatus: 'completed' },
+  { id: 'job-01', name: 'TI feed sync - MISP', cron: '0 */6 * * *', playbook: 'Threat Intelligence Feed Synchronization', enabled: true, lastRun: NOW - 1.2 * HOUR, nextRun: NOW + 4.8 * HOUR, lastStatus: 'completed' },
   { id: 'job-02', name: 'Vulnerability intel refresh', cron: '0 6 * * *', playbook: 'Vulnerability Intelligence Enrichment', enabled: true, lastRun: NOW - 14 * HOUR, nextRun: NOW + 10 * HOUR, lastStatus: 'completed' },
   { id: 'job-03', name: 'Stale alert sweep', cron: '*/30 * * * *', playbook: 'Duplicate Alert Correlation', enabled: true, lastRun: NOW - 12 * 60_000, nextRun: NOW + 18 * 60_000, lastStatus: 'completed' },
   { id: 'job-04', name: 'Weekly exec report', cron: '0 8 * * 1', playbook: 'Automated Incident Reporting', enabled: false, lastRun: NOW - 6 * DAY, nextRun: undefined, lastStatus: 'cancelled' },

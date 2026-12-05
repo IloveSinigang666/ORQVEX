@@ -1,4 +1,4 @@
-package nodes
+﻿package nodes
 
 import (
 	"encoding/json"
@@ -8,7 +8,7 @@ import (
 	"soar/backend/expr"
 )
 
-// All condition nodes return {"branch": "true"|"false"} — the engine reads
+// All condition nodes return {"branch": "true"|"false"} - the engine reads
 // the `branch` key to activate the matching outgoing edges.
 
 type conditionIf struct{}

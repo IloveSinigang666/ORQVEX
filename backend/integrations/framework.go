@@ -1,5 +1,5 @@
-// Package integrations: the connector framework. Every external call goes
-// through Execute, which enforces — in order — enabled/mode checks, the
+﻿// Package integrations: the connector framework. Every external call goes
+// through Execute, which enforces - in order - enabled/mode checks, the
 // circuit breaker, per-integration rate limits, the response cache, and the
 // configured timeout, then logs the call for the health dashboard.
 // Fixture mode returns deterministic data derived from the input hash, so
@@ -374,7 +374,7 @@ func (f *Framework) TestConnection(ctx context.Context, key string) (status stri
 	return status, latency, execErr
 }
 
-// deterministicSeed derives a stable 0..max-1 value from any input — the
+// deterministicSeed derives a stable 0..max-1 value from any input - the
 // backbone of fixture mode (same input always yields the same data).
 func deterministicSeed(parts ...string) int {
 	h := sha256.Sum256([]byte(strings.Join(parts, "|")))

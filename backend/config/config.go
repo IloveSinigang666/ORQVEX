@@ -1,4 +1,4 @@
-// Package config loads environment-based configuration with dev defaults.
+﻿// Package config loads environment-based configuration with dev defaults.
 // Production requires explicit values for secrets; development generates
 // safe ephemeral ones and logs them once.
 package config
@@ -51,7 +51,7 @@ func Load() Config {
 		}
 	}
 
-	// Development fallbacks — generated, logged once, never silently reused.
+	// Development fallbacks - generated, logged once, never silently reused.
 	if c.JWTSecret == "" {
 		c.JWTSecret = randomSecret()
 		c.JWTGenerated = true
@@ -78,13 +78,13 @@ func Load() Config {
 // WarnGenerated logs clearly-labeled development fallbacks.
 func (c Config) WarnGenerated(log *slog.Logger) {
 	if c.JWTGenerated {
-		log.Warn("SOAR_JWT_SECRET not set — generated ephemeral dev secret (tokens invalid after restart)")
+		log.Warn("SOAR_JWT_SECRET not set - generated ephemeral dev secret (tokens invalid after restart)")
 	}
 	if c.AdminPassGen {
-		log.Warn("SOAR_ADMIN_PASSWORD not set — generated admin password (printed at seed)")
+		log.Warn("SOAR_ADMIN_PASSWORD not set - generated admin password (printed at seed)")
 	}
 	if c.IngestGen {
-		log.Warn("SOAR_INGEST_HMAC_SECRET not set — generated webhook secret (printed at seed)")
+		log.Warn("SOAR_INGEST_HMAC_SECRET not set - generated webhook secret (printed at seed)")
 	}
 }
 

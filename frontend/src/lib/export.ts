@@ -1,5 +1,5 @@
-// File exports: on desktop a native save dialog writes the file directly;
-// on the web build this falls back to a blob download — identical call site.
+﻿// File exports: on desktop a native save dialog writes the file directly;
+// on the web build this falls back to a blob download - identical call site.
 import { invoke } from '@tauri-apps/api/core'
 import { isDesktop } from '../api/transport'
 

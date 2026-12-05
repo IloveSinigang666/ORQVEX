@@ -1,4 +1,4 @@
-// Normalization: convert arbitrary (untrusted) JSON payloads into the
+﻿// Normalization: convert arbitrary (untrusted) JSON payloads into the
 // standard alert schema. Incoming data is treated as hostile: only known
 // keys are read, values are size-limited and type-checked, and unknown
 // content is preserved only inside the raw event record.
@@ -44,7 +44,7 @@ var indicatorKeys = map[string]string{
 	"domain": "domain", "fqdn": "domain", "dns_query": "domain",
 	"url": "url",
 	"sha256": "hash_sha256", "sha256_hash": "hash_sha256", "file_hash": "hash_sha256",
-	"sha1": "hash_sha1_placeholder", // replaced below — sha1 unsupported by enum
+	"sha1": "hash_sha1_placeholder", // replaced below - sha1 unsupported by enum
 	"md5":  "hash_md5",
 	"email": "email", "sender": "email", "sender_address": "email",
 	"user": "user", "username": "user", "account_name": "user", "account": "user",

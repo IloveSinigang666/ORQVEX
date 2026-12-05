@@ -1,4 +1,4 @@
-import {
+﻿import {
   ComposedChart, Area, AreaChart, LineChart, Line, BarChart, Bar, PieChart, Pie, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
 } from 'recharts'
@@ -22,7 +22,7 @@ export function AnalyticsPage() {
   const successRate = executions.length
     ? (executions.filter((e) => e.status === 'completed').length / executions.length) * 100
     : 0
-  const mttr = 96 // minutes — synthetic mean-time-to-resolve
+  const mttr = 96 // minutes - synthetic mean-time-to-resolve
   const totalHours = TIME_SAVED_SERIES[TIME_SAVED_SERIES.length - 1]?.hours ?? 0
   const mttrIncidents = incidents.filter((i) => i.status === 'closed')
 
@@ -42,19 +42,19 @@ export function AnalyticsPage() {
       <PageHeader
         title="Analytics"
         description="Automation effectiveness and reliability trends across playbooks, executions and incidents."
-        meta={<span className="text-[12px] text-fg-subtle">Figures are computed from the demo dataset (mock data store) — not live platform telemetry.</span>}
+        meta={<span className="text-[12px] text-fg-subtle">Figures are computed from the demo dataset (mock data store) - not live platform telemetry.</span>}
       />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <KpiCard label="Executions · 30d" value={executions.length} sub="across 12 playbooks" trend={{ dir: 'up', text: '18% MoM' }} />
         <KpiCard label="Success rate · 30d" value={`${successRate.toFixed(1)}%`} sub="target ≥ 95%" trend={{ dir: successRate > 95 ? 'up' : 'down', text: `${(successRate - 95).toFixed(1)}pp vs target` }} />
         <KpiCard label="Mean time to resolve" value={`${mttr}m`} sub={`${mttrIncidents.length} closed cases in sample`} trend={{ dir: 'down', text: '22% faster', tone: 'success' }} />
-        <KpiCard label="Analyst time saved · 14d" value={`${totalHours.toFixed(0)}h`} sub="0.31h avg per completed run — documented estimate" />
+        <KpiCard label="Analyst time saved · 14d" value={`${totalHours.toFixed(0)}h`} sub="0.31h avg per completed run - documented estimate" />
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
         <div className="card p-4">
-          <CardTitle title="Execution volume & failures" sub="Completed runs vs failure count per day — reliability trend" />
+          <CardTitle title="Execution volume & failures" sub="Completed runs vs failure count per day - reliability trend" />
           <div style={{ height: 230 }}>
             <ResponsiveContainer>
               <ComposedChart data={EXEC_TREND} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
@@ -128,7 +128,7 @@ export function AnalyticsPage() {
         </div>
 
         <div className="card p-4">
-          <CardTitle title="Mean time to resolve — weekly trend" sub="Minutes from case creation to closure" />
+          <CardTitle title="Mean time to resolve - weekly trend" sub="Minutes from case creation to closure" />
           <div style={{ height: 190 }}>
             <ResponsiveContainer>
               <LineChart data={MTTR_TREND} margin={{ top: 4, right: 8, left: -22, bottom: 0 }}>

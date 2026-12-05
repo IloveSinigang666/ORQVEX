@@ -1,7 +1,7 @@
-// Transport abstraction (locked rule 8): the dashboard talks to the local
+﻿// Transport abstraction (locked rule 8): the dashboard talks to the local
 // service over the control pipe on desktop (Tauri `pipe_call`), and over
 // plain fetch() on the web build. Failed pipe calls are rethrown as real
-// Errors with readable messages — never "unknown error".
+// Errors with readable messages - never "unknown error".
 import { invoke } from '@tauri-apps/api/core'
 import { ApiError } from './client'
 
@@ -42,7 +42,7 @@ class WebTransport implements Transport {
     try {
       res = await fetch(BASE + path, { method, body, headers: all })
     } catch (err) {
-      // Network failure — surface the real reason (server down, DNS, ...).
+      // Network failure - surface the real reason (server down, DNS, ...).
       const reason = err instanceof Error ? err.message : String(err)
       throw new ApiError(`cannot reach SOAR API at ${BASE}: ${reason}`, 0)
     }
@@ -54,7 +54,7 @@ const BASE: string = (import.meta.env.VITE_API_URL as string | undefined) ?? 'ht
 
 /**
  * Desktop transport: one framed request per named-pipe connection.
- * The service injects the session JWT per request — the UI holds no token.
+ * The service injects the session JWT per request - the UI holds no token.
  */
 class PipeTransport implements Transport {
   async call(
@@ -68,7 +68,7 @@ class PipeTransport implements Transport {
       raw = await invoke<string>('pipe_call', { method, path, body: body ?? null })
     } catch (err) {
       // Rust command errors arrive as readable strings already; anything
-      // else (objects) is stringified deliberately — never "[object Object]".
+      // else (objects) is stringified deliberately - never "[object Object]".
       const reason = typeof err === 'string' ? err : err instanceof Error ? err.message : JSON.stringify(err)
       throw new ApiError(`SOAR service unreachable: ${reason}`, 0)
     }
@@ -106,7 +106,7 @@ export interface ServiceStatus {
 }
 
 /**
- * Probe the background service FRESH on every call — results are never
+ * Probe the background service FRESH on every call - results are never
  * cached (quality rule: failed probes must not be cached so recovery is
  * detected in under a second).
  */

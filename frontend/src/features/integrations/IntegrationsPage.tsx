@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react'
+﻿import { useState, type CSSProperties } from 'react'
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query'
 import { RefreshCw, CircleCheck, CircleAlert, CircleX, Settings2, Terminal } from 'lucide-react'
 import { useUi } from '../../stores/ui'
@@ -79,7 +79,7 @@ export function IntegrationsPage() {
     <div className="p-4 sm:p-6 space-y-4">
       <PageHeader
         title="Integrations"
-        description="Live connector framework — rate limits, cache and circuit breakers per integration."
+        description="Live connector framework - rate limits, cache and circuit breakers per integration."
         meta={
           <div className="flex flex-wrap items-center gap-2">
             <span className="chip" style={TONE_CHIP.success}><CircleCheck size={12} /> {counts.healthy} healthy</span>
@@ -175,7 +175,7 @@ export function IntegrationsPage() {
                 <option value="live">live (real API, credential required)</option>
               </select>
             </Field>
-            <Field label="Base URL" hint="Environment-specific endpoint of the upstream system — e.g. where the Aegis EDR console's API listens. Required for live mode.">
+            <Field label="Base URL" hint="Environment-specific endpoint of the upstream system - e.g. where the Aegis EDR console's API listens. Required for live mode.">
               <input name="baseUrl" className="input id-mono" defaultValue={configuring.baseUrl ?? ''} placeholder="http://host:port" />
             </Field>
             <Field label="Credential" hint={configuring.hasCredential ? 'A vault credential is linked to this integration. Select none to unlink.' : 'Link a credential stored in the Credential Vault. Live mode without one reports degraded.'}>

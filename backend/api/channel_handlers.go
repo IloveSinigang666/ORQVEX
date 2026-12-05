@@ -1,6 +1,6 @@
-// Notification channel administration (Settings → Notifications). Channels
+﻿// Notification channel administration (Settings → Notifications). Channels
 // receive an outbound push for every non-deduped ingested alert at/above
-// their minimum severity — Discord embeds, Slack text, or generic JSON.
+// their minimum severity - Discord embeds, Slack text, or generic JSON.
 // Managed under the settings.manage permission.
 package api
 

@@ -1,9 +1,9 @@
-// Native-style window controls for the frameless desktop window
+﻿// Native-style window controls for the frameless desktop window
 // (Phase 0: minimize / maximize / close via the Tauri window API).
 // Rendered only when running inside the Tauri shell.
 //
 // Web-inert by construction: `getCurrentWindow()` reads Tauri internals and
-// MUST NOT run at module scope — a plain browser would throw during module
+// MUST NOT run at module scope - a plain browser would throw during module
 // evaluation and blank the whole app (caught by the web smoke gate). Every
 // call here is inside a component/handler, and the component itself is only
 // mounted on desktop (Topbar renders it behind isDesktop()).
@@ -22,7 +22,7 @@ export function WindowControls() {
       try {
         const m = await appWindow.isMaximized()
         if (alive) setMaximized(m)
-      } catch { /* permission or teardown race — ignore */ }
+      } catch { /* permission or teardown race - ignore */ }
     }
     void sync()
     const unlisten = appWindow.onResized(() => void sync())

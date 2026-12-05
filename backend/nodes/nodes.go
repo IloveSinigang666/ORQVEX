@@ -1,4 +1,4 @@
-// Package nodes: the node registry — the contract between the engine and
+﻿// Package nodes: the node registry - the contract between the engine and
 // every executable node type. Nodes receive a capability-limited context
 // (config, parent outputs, run info, logger, services) and return an output
 // map. Nothing else is reachable.

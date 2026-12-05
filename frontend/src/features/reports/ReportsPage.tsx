@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+﻿import { useState, type ReactNode } from 'react'
 import { FileText, Download, Play, Clock, ShieldCheck, Activity, History } from 'lucide-react'
 import { useUi } from '../../stores/ui'
 import { fetchReport } from '../../api/endpoints'
@@ -70,7 +70,7 @@ export function ReportsPage() {
         <section className="space-y-3">
           <CardTitle
             title={preview?.title ?? 'Report preview'}
-            sub="Rendered from the generated Markdown — download for the canonical file."
+            sub="Rendered from the generated Markdown - download for the canonical file."
             right={
               <button className="btn btn-xs btn-secondary" disabled={!preview}
                 onClick={async () => { if (preview) { const saved = await exportText(`${preview.type}-report.md`, preview.md, 'text/markdown'); if (saved) toast(`Saved to ${saved}`) } }}>

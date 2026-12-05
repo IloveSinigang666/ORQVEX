@@ -1,4 +1,4 @@
-package api
+﻿package api
 
 import (
 	"crypto/rand"
@@ -30,7 +30,7 @@ func (s *Server) handleTestIntegration(w http.ResponseWriter, r *http.Request) {
 	key := r.PathValue("key")
 	status, latency, err := s.fw.TestConnection(r.Context(), key)
 	if err != nil && status == "error" && err.Error() != "" && !isIntegrationErr(err) {
-		// Unknown integration — 404. Everything else is a health result.
+		// Unknown integration - 404. Everything else is a health result.
 		errorJSON(w, http.StatusNotFound, "unknown integration")
 		return
 	}

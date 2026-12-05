@@ -1,4 +1,4 @@
-// Executor: walks the compiled DAG, persists per-node state, enforces
+﻿// Executor: walks the compiled DAG, persists per-node state, enforces
 // timeouts and retry policies, supports cancellation, and recovers after a
 // crash via DB leases (completed nodes are never re-run).
 package engine
@@ -180,7 +180,7 @@ func (e *Engine) markNodesFromHistory(ctx context.Context, execID uuid.UUID, rs 
 	}
 	for _, r := range history {
 		if r.Status != "succeeded" && r.Status != "skipped" {
-			continue // interrupted/failed — will re-run at maxAttempt+1
+			continue // interrupted/failed - will re-run at maxAttempt+1
 		}
 		st := &nodeState{status: r.Status, attempt: maxAttempts[r.Key]}
 		if len(r.Output) > 0 {
@@ -251,7 +251,7 @@ func (e *Engine) loop(ctx context.Context, rs *runState) string {
 		select {
 		case <-ctx.Done():
 			// Worker shutting down: persist running state; lease expiry requeues.
-			e.log.Info("worker shutdown — execution will be recovered via lease", "exec", rs.exec.ID)
+			e.log.Info("worker shutdown - execution will be recovered via lease", "exec", rs.exec.ID)
 			return "running"
 		case res = <-completions:
 		}
@@ -304,7 +304,7 @@ func (e *Engine) loop(ctx context.Context, rs *runState) string {
 		dispatch()
 	}
 
-	// Everything terminal — decide final status.
+	// Everything terminal - decide final status.
 	failed, anyRan := false, false
 	for _, st := range rs.status {
 		switch st.status {
@@ -420,7 +420,7 @@ func (e *Engine) runNode(ctx context.Context, rs *runState, key string, attempt 
 		}
 	}
 
-	// Persist attempt rows (running) — idempotency key: (execution, node, attempt).
+	// Persist attempt rows (running) - idempotency key: (execution, node, attempt).
 	inputs := e.collectInputs(rs, key)
 	logs := &nodes.Logger{}
 
@@ -452,13 +452,13 @@ func (e *Engine) runNode(ctx context.Context, rs *runState, key string, attempt 
 			break
 		}
 		if ctx.Err() != nil {
-			// Worker shutting down or execution cancelled — do not retry.
+			// Worker shutting down or execution cancelled - do not retry.
 			return "cancelled", nil, "", execErr
 		}
 		if attemptNum < attempt+retryMax-1 {
 			sleep := backoff * time.Duration(1<<(attemptNum-attempt))
 			sleep += time.Duration(rand.Int63n(int64(backoff/2) + 1))
-			logs.Warn("attempt %d failed (%v) — retrying in %v (exponential backoff + jitter)", attemptNum, execErr, sleep)
+			logs.Warn("attempt %d failed (%v) - retrying in %v (exponential backoff + jitter)", attemptNum, execErr, sleep)
 			select {
 			case <-time.After(sleep):
 			case <-ctx.Done():

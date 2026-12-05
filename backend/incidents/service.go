@@ -1,4 +1,4 @@
-// Incident management: cases with notes, tasks, evidence, linked alerts and
+﻿// Incident management: cases with notes, tasks, evidence, linked alerts and
 // an auto-generated timeline. Every mutation writes an audit entry (done by
 // the handlers) and a timeline entry here. All SQL lives behind Store
 // (pgx_store.go on Postgres); this file holds only business rules.
@@ -104,7 +104,7 @@ type CreateInput struct {
 
 func (s *Service) Create(ctx context.Context, in CreateInput) (*Summary, error) {
 	// Derive priority from severity when unspecified (must happen before INSERT
-	// — the DB enforces a P1..P4 CHECK constraint).
+	// - the DB enforces a P1..P4 CHECK constraint).
 	if in.Priority == "" {
 		switch in.Severity {
 		case "critical":

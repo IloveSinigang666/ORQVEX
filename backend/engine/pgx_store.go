@@ -1,5 +1,5 @@
-// Postgres implementation of Store. Every SQL statement is copied verbatim
-// from the original inline engine code — same queries, scans, transaction
+﻿// Postgres implementation of Store. Every SQL statement is copied verbatim
+// from the original inline engine code - same queries, scans, transaction
 // boundaries, RETURNING clauses and RowsAffected checks.
 package engine
 

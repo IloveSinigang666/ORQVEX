@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+﻿import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Search, Siren, FolderKanban, Workflow, History } from 'lucide-react'
@@ -44,12 +44,12 @@ export function GlobalSearch() {
     const match = (...parts: Array<string | undefined>) => term === '' || parts.some((p) => p?.toLowerCase().includes(term))
     for (const a of alerts.data?.items ?? []) {
       if (match(a.id, a.title, a.asset.hostname, a.source)) {
-        out.push({ id: a.id, kind: 'Alert', title: `${a.id.slice(0, 8)} — ${a.title}`, sub: `${a.source} · ${a.asset.hostname ?? '—'} · ${fmtRel(a.receivedAt)}`, path: '/alerts', sev: a.severity })
+        out.push({ id: a.id, kind: 'Alert', title: `${a.id.slice(0, 8)} - ${a.title}`, sub: `${a.source} · ${a.asset.hostname ?? '-'} · ${fmtRel(a.receivedAt)}`, path: '/alerts', sev: a.severity })
       }
       if (out.length > 7) break
     }
     for (const i of incidents.data?.items ?? []) {
-      if (match(i.ref, i.title, i.assignee)) out.push({ id: i.id, kind: 'Incident', title: `${i.ref} — ${i.title}`, sub: `${i.status} · ${i.assignee}`, path: `/incidents/${i.id}`, sev: i.severity })
+      if (match(i.ref, i.title, i.assignee)) out.push({ id: i.id, kind: 'Incident', title: `${i.ref} - ${i.title}`, sub: `${i.status} · ${i.assignee}`, path: `/incidents/${i.id}`, sev: i.severity })
       if (out.length > 13) break
     }
     for (const p of playbooks.data?.items ?? []) {
@@ -57,7 +57,7 @@ export function GlobalSearch() {
       if (out.length > 18) break
     }
     for (const e of (executions.data?.items ?? []).slice(0, 60)) {
-      if (match(e.id, e.playbookName)) out.push({ id: e.id, kind: 'Execution', title: `${e.id.slice(0, 8)} — ${e.playbookName}`, sub: `${e.status} · ${e.startedAt ? fmtRel(Date.parse(e.startedAt)) : 'queued'}`, path: '/executions' })
+      if (match(e.id, e.playbookName)) out.push({ id: e.id, kind: 'Execution', title: `${e.id.slice(0, 8)} - ${e.playbookName}`, sub: `${e.status} · ${e.startedAt ? fmtRel(Date.parse(e.startedAt)) : 'queued'}`, path: '/executions' })
       if (out.length > 24) break
     }
     return out.slice(0, 24)

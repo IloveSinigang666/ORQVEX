@@ -1,7 +1,7 @@
-package api
+﻿package api
 
 // pgxQueries is the Postgres implementation of Queries. Every statement is
-// the exact SQL previously inlined in the handlers — same columns, casts,
+// the exact SQL previously inlined in the handlers - same columns, casts,
 // window functions and filters. It is also the only file in the package
 // allowed to import the pgx driver.
 

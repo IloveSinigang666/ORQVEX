@@ -1,4 +1,4 @@
-package auth
+﻿package auth
 
 import (
 	"context"
@@ -30,7 +30,7 @@ type SessionRow struct {
 // sessions and role permissions. The lab runs it on Postgres (pgx_store.go);
 // the desktop service implements it on SQLite. bcrypt hashing, JWT
 // signing/verification and the refresh-token SHA-256 hashing stay in the
-// Service — the store only ever receives the hex refresh-token hash.
+// Service - the store only ever receives the hex refresh-token hash.
 //
 // Not-found mapping: the Postgres store translates pgx.ErrNoRows into this
 // package's existing sentinels (ErrInvalidCredentials for the login lookup,
@@ -54,6 +54,6 @@ type Store interface {
 	// belongs to (logout). A missing token is a no-op.
 	RevokeSessionByRefreshHash(ctx context.Context, refreshTokenHash string) error
 	// SelectPermissionNamesForRole lists the permission names granted to a
-	// role — the Permissions cache fill on expiry.
+	// role - the Permissions cache fill on expiry.
 	SelectPermissionNamesForRole(ctx context.Context, role string) ([]string, error)
 }

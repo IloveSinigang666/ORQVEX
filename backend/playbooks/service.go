@@ -1,6 +1,6 @@
-// Playbook management: CRUD, version creation (compile + validate), stats.
+﻿// Playbook management: CRUD, version creation (compile + validate), stats.
 // All SQL lives behind Store (pgx_store.go on Postgres); this file holds only
-// business rules — graph validation/compilation, JSON marshaling and the
+// business rules - graph validation/compilation, JSON marshaling and the
 // success-rate math.
 package playbooks
 

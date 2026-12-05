@@ -1,4 +1,4 @@
-package nodes
+﻿package nodes
 
 import (
 	"encoding/json"
@@ -101,7 +101,7 @@ func (n *collectAlertFetch) Execute(ec *ExecContext) (map[string]any, error) {
 		}
 	}
 	if alertIDStr == "" || n.deps == nil || n.deps.Alerts == nil {
-		// No alert attached — pass through whatever the run carries.
+		// No alert attached - pass through whatever the run carries.
 		return map[string]any{"alert": ec.Alert}, nil
 	}
 	id, err := parseUUID(alertIDStr)

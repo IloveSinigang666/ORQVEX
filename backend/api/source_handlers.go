@@ -1,9 +1,9 @@
-package api
+﻿package api
 
 // Webhook source administration. Each source authenticates inbound webhook
 // ingestion with its own HMAC secret (POST /api/v1/ingest/webhook/{source}).
 // Managed under the integrations.manage permission; the full secret is only
-// ever returned at creation/rotation time — listings show a masked prefix.
+// ever returned at creation/rotation time - listings show a masked prefix.
 
 import (
 	"crypto/rand"
@@ -58,7 +58,7 @@ func (s *Server) handleListWebhookSources(w http.ResponseWriter, r *http.Request
 }
 
 // handleCreateWebhookSource registers a new ingest source and returns its
-// HMAC secret exactly once — paste it into the sending system (e.g. the
+// HMAC secret exactly once - paste it into the sending system (e.g. the
 // Aegis EDR webhook configuration).
 func (s *Server) handleCreateWebhookSource(w http.ResponseWriter, r *http.Request) {
 	var body struct {

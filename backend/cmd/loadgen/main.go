@@ -1,4 +1,4 @@
-// loadgen — dependency-free performance benchmark for the ingestion and
+﻿// loadgen - dependency-free performance benchmark for the ingestion and
 // listing paths. Reports p50/p95/p99 latencies and throughput.
 //
 // Usage: go run ./cmd/loadgen -n 500 -c 20 -hmac <secret>

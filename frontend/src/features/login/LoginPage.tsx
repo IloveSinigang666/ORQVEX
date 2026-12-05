@@ -1,4 +1,4 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import { Shield, KeyRound, Info, LoaderCircle } from 'lucide-react'
 import { useUi } from '../../stores/ui'
 import { login } from '../../api/endpoints'
@@ -56,7 +56,7 @@ export function LoginPage() {
             </ul>
           </div>
           <div className="text-[11px] text-fg-subtle leading-5 border-t border-border pt-4">
-            Connected to the live SOAR API — ingested alerts, incidents and the audit chain
+            Connected to the live SOAR API - ingested alerts, incidents and the audit chain
             are real database records.
           </div>
         </div>
@@ -86,7 +86,7 @@ export function LoginPage() {
             <Info size={14} className="shrink-0 mt-0.5" style={{ color: 'var(--accent)' }} />
             <p className="text-[11.5px] text-fg-muted leading-4">
               Demo accounts: <span className="id-mono">admin@company.com</span> (admin),
-              <span className="id-mono"> maya.chen@company.com</span> (analyst — password{' '}
+              <span className="id-mono"> maya.chen@company.com</span> (analyst - password{' '}
               <span className="id-mono">soar-analyst-demo</span>). Production uses SSO/MFA.
             </p>
           </div>

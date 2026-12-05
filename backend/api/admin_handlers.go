@@ -1,7 +1,7 @@
-// Administrative maintenance: the activity-data reset behind the UI
+﻿// Administrative maintenance: the activity-data reset behind the UI
 // "Refresh data" button (Settings → Danger zone). Admin-only
-// (settings.manage). Transactional data is wiped — alerts, incidents,
-// executions, approvals, notifications, audit, connector calls, sessions —
+// (settings.manage). Transactional data is wiped - alerts, incidents,
+// executions, approvals, notifications, audit, connector calls, sessions -
 // while users, roles, integrations (incl. the Aegis EDR link), vault
 // credentials, webhook sources and playbook definitions are preserved.
 // The seeder then re-populates the demo dataset because the alert/incident
@@ -26,7 +26,7 @@ var resetTables = []string{
 func (s *Server) handleResetData(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
-	// Optional body {"includeDemo": bool} — default true preserves the
+	// Optional body {"includeDemo": bool} - default true preserves the
 	// historical behavior (demo dataset re-created after the wipe). The
 	// desktop sample-data toggle sends false for a clean install state.
 	includeDemo := true
