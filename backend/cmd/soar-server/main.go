@@ -96,9 +96,11 @@ func main() {
 	}
 
 	// Seed (idempotent) - needs the registry for playbook graphs.
-	res, err := seed.Run(ctx, seed.NewPGXQueries(pool), log, struct {
-		AdminEmail, AdminPassword, IngestSecret string
-	}{cfg.AdminEmail, cfg.AdminPassword, cfg.IngestSecret}, registry)
+	res, err := seed.Run(ctx, seed.NewPGXQueries(pool), log, seed.Config{
+		AdminEmail: cfg.AdminEmail, AdminPassword: cfg.AdminPassword, IngestSecret: cfg.IngestSecret,
+		SampleData:       true, // the lab ships with its demo dataset
+		IngestSourceName: "demo",
+	}, registry)
 	if err != nil {
 		log.Error("seed", "err", err)
 		os.Exit(1)

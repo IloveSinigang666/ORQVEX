@@ -61,9 +61,11 @@ func (s *Server) handleResetData(w http.ResponseWriter, r *http.Request) {
 	// when the caller asked for a clean (no sample data) state.
 	var reseedErr error
 	if includeDemo {
-		_, reseedErr = seed.Run(ctx, s.q, s.log, struct {
-			AdminEmail, AdminPassword, IngestSecret string
-		}{s.cfg.AdminEmail, s.cfg.AdminPassword, s.cfg.IngestSecret}, s.registry)
+		_, reseedErr = seed.Run(ctx, s.q, s.log, seed.Config{
+			AdminEmail: s.cfg.AdminEmail, AdminPassword: s.cfg.AdminPassword, IngestSecret: s.cfg.IngestSecret,
+			SampleData:       true,
+			IngestSourceName: "demo",
+		}, s.registry)
 		if reseedErr != nil {
 			s.log.Error("re-seed after reset", "err", reseedErr)
 		}

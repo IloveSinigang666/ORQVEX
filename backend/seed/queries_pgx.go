@@ -82,14 +82,20 @@ func (s *pgxQueries) CountWebhookSources(ctx context.Context) (int, error) {
 	return sourceCount, err
 }
 
-func (s *pgxQueries) InsertDemoWebhookSource(ctx context.Context, secret string) error {
-	_, err := s.pool.Exec(ctx, `INSERT INTO webhook_sources (name, secret) VALUES ('demo', $1)`, secret)
+func (s *pgxQueries) WebhookSourceExists(ctx context.Context, name string) (bool, error) {
+	var exists bool
+	err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM webhook_sources WHERE name = $1)`, name).Scan(&exists)
+	return exists, err
+}
+
+func (s *pgxQueries) InsertWebhookSource(ctx context.Context, name, secret string) error {
+	_, err := s.pool.Exec(ctx, `INSERT INTO webhook_sources (name, secret) VALUES ($1, $2)`, name, secret)
 	return err
 }
 
-func (s *pgxQueries) GetDemoWebhookSecret(ctx context.Context) (string, error) {
+func (s *pgxQueries) GetWebhookSourceSecret(ctx context.Context, name string) (string, error) {
 	var secret string
-	err := s.pool.QueryRow(ctx, `SELECT secret FROM webhook_sources WHERE name = 'demo'`).Scan(&secret)
+	err := s.pool.QueryRow(ctx, `SELECT secret FROM webhook_sources WHERE name = $1`, name).Scan(&secret)
 	return secret, err
 }
 

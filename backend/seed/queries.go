@@ -48,10 +48,12 @@ type Queries interface {
 
 	// CountWebhookSources reports how many ingest sources exist.
 	CountWebhookSources(ctx context.Context) (int, error)
-	// InsertDemoWebhookSource creates the 'demo' ingest source.
-	InsertDemoWebhookSource(ctx context.Context, secret string) error
-	// GetDemoWebhookSecret returns the existing demo source secret.
-	GetDemoWebhookSecret(ctx context.Context) (string, error)
+	// WebhookSourceExists reports whether a source with this name exists.
+	WebhookSourceExists(ctx context.Context, name string) (bool, error)
+	// InsertWebhookSource creates an ingest source with the given name.
+	InsertWebhookSource(ctx context.Context, name, secret string) error
+	// GetWebhookSourceSecret returns the named source's secret.
+	GetWebhookSourceSecret(ctx context.Context, name string) (string, error)
 
 	// ---- demo alerts & incident ----
 

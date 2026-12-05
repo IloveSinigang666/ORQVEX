@@ -80,16 +80,23 @@ func (q *Queries) CountWebhookSources(ctx context.Context) (int, error) {
 	return sourceCount, err
 }
 
-func (q *Queries) InsertDemoWebhookSource(ctx context.Context, secret string) error {
+func (q *Queries) WebhookSourceExists(ctx context.Context, name string) (bool, error) {
+	var exists bool
+	err := q.db.QueryRowContext(ctx,
+		`SELECT EXISTS (SELECT 1 FROM webhook_sources WHERE name = ?)`, name).Scan(&exists)
+	return exists, err
+}
+
+func (q *Queries) InsertWebhookSource(ctx context.Context, name, secret string) error {
 	_, err := q.db.ExecContext(ctx,
-		`INSERT INTO webhook_sources (id, name, secret, enabled, created_at) VALUES (?, 'demo', ?, 1, ?)`,
-		uuidNew(), secret, nowTS())
+		`INSERT INTO webhook_sources (id, name, secret, enabled, created_at) VALUES (?, ?, ?, 1, ?)`,
+		uuidNew(), name, secret, nowTS())
 	return err
 }
 
-func (q *Queries) GetDemoWebhookSecret(ctx context.Context) (string, error) {
+func (q *Queries) GetWebhookSourceSecret(ctx context.Context, name string) (string, error) {
 	var secret string
-	err := q.db.QueryRowContext(ctx, `SELECT secret FROM webhook_sources WHERE name = 'demo'`).Scan(&secret)
+	err := q.db.QueryRowContext(ctx, `SELECT secret FROM webhook_sources WHERE name = ?`, name).Scan(&secret)
 	return secret, err
 }
 
