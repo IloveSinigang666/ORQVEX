@@ -33,7 +33,6 @@
   /* Device bezel: uniform frame around the app screen (dark graphite in both themes) */
   --bezel: 12px;
   --bezel-bg: linear-gradient(160deg, #2F2F2F 0%, #1B1B1B 28%, #0B0B0B 68%, #191919 100%);
-  --bezel-border: rgba(0, 0, 0, 0.6);
   --bezel-rim: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(255, 255, 255, 0.04), inset 0 0 0 1px rgba(0, 0, 0, 0.5);
   --screen-inset: inset 0 0 0 1px rgba(0, 0, 0, 0.35), inset 0 1px 2px rgba(0, 0, 0, 0.25);
 }
@@ -103,7 +102,6 @@
 
   /* Near-black graphite device frame */
   --bezel-bg: linear-gradient(160deg, #3C3C3C 0%, #242424 22%, #171717 58%, #202020 100%);
-  --bezel-border: rgba(255, 255, 255, 0.12);
   --bezel-rim: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(255, 255, 255, 0.05), inset 0 0 0 1px rgba(0, 0, 0, 0.45);
   --screen-inset: inset 0 0 0 1px rgba(0, 0, 0, 0.5), inset 0 1px 2px rgba(0, 0, 0, 0.4);
 
@@ -234,7 +232,6 @@ body::before {
   max-height: 1000px;
   padding: var(--bezel);
   border-radius: calc(var(--radius-shell) + var(--bezel));
-  border: 1px solid var(--bezel-border);
   background: var(--bezel-bg);
   box-shadow: var(--bezel-rim), var(--shadow-shell);
   overflow: hidden;
@@ -287,16 +284,12 @@ body::before {
    Glassmorphism - selective, subtle (§4)
    ========================================================================= */
 
-/* Header / sidebar surfaces */
+/* Header / sidebar surfaces (no backdrop-filter: it can leak past the
+   screen's rounded corners in some Chromium builds, and the screen behind
+   them is opaque anyway) */
 .glass-bar {
   background: var(--glass-bar-bg);
   border-color: var(--glass-border);
-}
-@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .glass-bar {
-    -webkit-backdrop-filter: blur(14px) saturate(115%);
-    backdrop-filter: blur(14px) saturate(115%);
-  }
 }
 
 /* Popovers, dropdowns, menus, command palette, dialogs */
