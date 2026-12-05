@@ -30,12 +30,12 @@
   --radius-ctl: 8px;
   --radius-pill: 999px;
 
-  /* Device bezel: uniform frame around the app screen */
+  /* Device bezel: uniform frame around the app screen (dark graphite in both themes) */
   --bezel: 12px;
-  --bezel-bg: linear-gradient(150deg, #FBFCFD 0%, #E6EAF0 28%, #C9D1DB 70%, #DDE2E9 100%);
-  --bezel-border: rgba(15, 23, 42, 0.12);
-  --bezel-rim: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 0 0 1px rgba(255, 255, 255, 0.4);
-  --screen-inset: inset 0 0 0 1px rgba(15, 23, 42, 0.1), inset 0 1px 2px rgba(15, 23, 42, 0.06);
+  --bezel-bg: linear-gradient(160deg, #2F2F2F 0%, #1B1B1B 28%, #0B0B0B 68%, #191919 100%);
+  --bezel-border: rgba(0, 0, 0, 0.6);
+  --bezel-rim: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(255, 255, 255, 0.04), inset 0 0 0 1px rgba(0, 0, 0, 0.5);
+  --screen-inset: inset 0 0 0 1px rgba(0, 0, 0, 0.35), inset 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 
 /* ---- Light theme ---- */
