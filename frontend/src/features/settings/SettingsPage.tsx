@@ -394,7 +394,7 @@ function IngestSection() {
               <div key={src.id} className="rounded-lg border border-border p-3 space-y-2">
                 <div className="flex items-center gap-2">
                   <span className="chip capitalize" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}>{src.name}</span>
-                  <span className="text-[11px] text-fg-subtle">HMAC secret: <span className="id-mono">whsec-••••{src.secret.slice(-4)}</span></span>
+                  <span className="text-[11px] text-fg-subtle">HMAC secret: <span className="id-mono">{src.secretMasked}</span></span>
                   <div className="flex-1" />
                   <button className="btn btn-xs btn-secondary" disabled={rotateMut.isPending}
                     onClick={() => rotateMut.mutate(src.id)}>
