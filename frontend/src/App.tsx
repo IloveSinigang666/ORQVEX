@@ -8,6 +8,7 @@ import { isDesktop } from './api/transport'
 import { useServiceStatus } from './api/hooks'
 import { useToastWatcher } from './lib/toastWatcher'
 import { AppShell } from './components/shell/AppShell'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { LoginPage } from './features/login/LoginPage'
 import { RepairScreen } from './features/service/RepairScreen'
 import { OverviewPage } from './features/overview/OverviewPage'
@@ -88,6 +89,7 @@ export default function App() {
   }
 
   return (
+    <ErrorBoundary>
     <Routes>
       <Route element={<AppShell />}>
         <Route index element={<OverviewPage />} />
@@ -106,5 +108,6 @@ export default function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
+    </ErrorBoundary>
   )
 }

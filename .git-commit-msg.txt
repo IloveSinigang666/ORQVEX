@@ -1,0 +1,28 @@
+Fix: desktop Ingest & webhooks section crashed (blank window) + error boundary
+
+User-reported: clicking Settings -> Ingest & webhooks on the desktop blanked
+the whole window.
+
+Root cause: the ingest sources API returns secretMasked (a masked preview —
+raw secrets are never returned, by design). The new section's DTO expected a
+`secret` field and called .slice(-4) on undefined -> render TypeError -> with
+no error boundary React unmounted the entire tree.
+
+- endpoints.ts: WebhookSource.secretMasked (matches the wire shape).
+- SettingsPage IngestSection: renders the masked preview directly.
+- components/ErrorBoundary.tsx (new) wrapped around the routes: a render
+  crash now shows a recovery card (message + reload) instead of a blank
+  window.
+
+Also diagnosed along the way (environment, not code bugs):
+- the installed desktop service and the lab dev server cannot share
+  loopback:8080 — web-mode smoke tests must stop the desktop UI first
+  (its repair screen auto-restarts the service by design, reclaiming the
+  port); on a user machine only the desktop runs.
+- the vite dev server dies when the shell command that started it exits
+  (harness job semantics): dev-server + probe must run in one command.
+
+Installer rebuilt and reinstalled silently over the existing copy; service
+auto-started; web smoke gate re-verified: ZERO console/page errors.
+
+Gates: npm run build OK; smoke.mjs zero-error OK; installer rebuilt.

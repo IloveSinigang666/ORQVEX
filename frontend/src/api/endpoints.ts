@@ -42,7 +42,8 @@ export async function fetchUsers(): Promise<Array<{ id: string; name: string; em
 export interface WebhookSource {
   id: string
   name: string
-  secret: string
+  /** Masked preview only — the raw secret is never returned by the API. */
+  secretMasked: string
   enabled: boolean
   createdAt: string
 }
