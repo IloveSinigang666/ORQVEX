@@ -370,10 +370,12 @@ function IngestSection() {
     queryKey: ['webhook-sources'],
     queryFn: fetchWebhookSources,
   })
+  // The rotated secret is shown ONCE (the API never returns stored secrets).
+  const [revealed, setRevealed] = useState<{ name: string; secret: string } | null>(null)
   const rotateMut = useMutation({
     mutationFn: rotateWebhookSource,
     onSuccess: (res) => {
-      toast(`Secret rotated for ${res.name} — update the sender's HMAC config`)
+      setRevealed({ name: res.name, secret: res.secret })
       void qc.invalidateQueries({ queryKey: ['webhook-sources'] })
     },
     onError: (e) => toast(e instanceof Error ? e.message : 'rotate failed', 'error'),
@@ -415,9 +417,27 @@ function IngestSection() {
             {list.length === 0 && <p className="text-[12px] text-fg-subtle">No webhook sources yet.</p>}
             <div className="rounded-md border border-border bg-panel-2 p-3 id-mono leading-5 text-fg-muted">
               <div className="text-fg-subtle mb-1 flex items-center gap-1.5"><Webhook size={12} /> accepted signatures</div>
-              <div>X-Aegis-Signature: hex(HMAC-SHA256(secret, body)) — the EDR's scheme</div>
+              <div>X-Aegis-Signature: hex(HMAC-SHA256(secret, body)) - the EDR's scheme</div>
               <div>X-SOAR-Signature: t=&lt;unix&gt;,v1=hex(HMAC-SHA256(secret, t + "." + body))</div>
             </div>
+
+            {/* Shown-once secret reveal (rotate response carries the full value). */}
+            <Modal open={!!revealed} onClose={() => setRevealed(null)} title={`New secret for ${revealed?.name ?? ''}`}>
+              <p className="text-[12.5px] text-fg-muted leading-5">
+                Copy it now — it is shown <span className="font-semibold">only this once</span>. Stored secrets are
+                never returned by the API again. Paste it into the sender's webhook configuration (e.g. the Aegis EDR).
+              </p>
+              <div className="mt-3 flex gap-2">
+                <input className="input id-mono" readOnly value={revealed?.secret ?? ''} onFocus={(e) => e.target.select()} />
+                <button className="btn btn-secondary shrink-0 btn-icon" aria-label="Copy secret"
+                  onClick={() => { void navigator.clipboard.writeText(revealed?.secret ?? ''); toast('Secret copied', 'info') }}>
+                  <Copy size={14} />
+                </button>
+              </div>
+              <div className="flex justify-end mt-3">
+                <button className="btn btn-primary" onClick={() => setRevealed(null)}>Done — I saved it</button>
+              </div>
+            </Modal>
           </div>
         )}
       </div>
