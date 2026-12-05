@@ -49,11 +49,18 @@ type Result struct {
 	AdminPassword string
 }
 
+// Config carries what the seeder needs. SampleData=false produces a clean
+// install: no synthetic alerts, no demo incident. IngestSourceName is the
+// primary webhook source to guarantee (lab: "demo", desktop: "edr").
+type Config struct {
+	AdminEmail, AdminPassword, IngestSecret string
+	SampleData                              bool
+	IngestSourceName                        string
+}
+
 // Run seeds baseline data if the database is empty. Returns connection
 // secrets for the operator (printed once by main).
-func Run(ctx context.Context, q Queries, log *slog.Logger, cfgSeed struct {
-	AdminEmail, AdminPassword, IngestSecret string
-}, registry *nodes.Registry) (Result, error) {
+func Run(ctx context.Context, q Queries, log *slog.Logger, cfgSeed Config, registry *nodes.Registry) (Result, error) {
 	res := Result{AdminEmail: cfgSeed.AdminEmail, AdminPassword: cfgSeed.AdminPassword}
 
 	// ---- roles & permissions ----
@@ -106,21 +113,25 @@ func Run(ctx context.Context, q Queries, log *slog.Logger, cfgSeed struct {
 		}
 	}
 
-	// ---- webhook source ----
-	sourceCount, err := q.CountWebhookSources(ctx)
+	// ---- webhook source (guaranteed by NAME, not by count) ----
+	sourceName := cfgSeed.IngestSourceName
+	if sourceName == "" {
+		sourceName = "demo"
+	}
+	res.WebhookSource = sourceName
+	res.WebhookSecret = cfgSeed.IngestSecret
+	exists, err := q.WebhookSourceExists(ctx, sourceName)
 	if err != nil {
 		return res, err
 	}
-	res.WebhookSource = "demo"
-	res.WebhookSecret = cfgSeed.IngestSecret
-	if sourceCount == 0 {
-		if err := q.InsertDemoWebhookSource(ctx, cfgSeed.IngestSecret); err != nil {
+	if !exists {
+		if err := q.InsertWebhookSource(ctx, sourceName, cfgSeed.IngestSecret); err != nil {
 			return res, err
 		}
-		log.Info("seeded webhook source", "source", "demo")
+		log.Info("seeded webhook source", "source", sourceName)
 	} else {
 		// Report the existing secret so operators can always test.
-		secret, err := q.GetDemoWebhookSecret(ctx)
+		secret, err := q.GetWebhookSourceSecret(ctx, sourceName)
 		if err != nil {
 			return res, err
 		}
@@ -132,7 +143,7 @@ func Run(ctx context.Context, q Queries, log *slog.Logger, cfgSeed struct {
 	if err != nil {
 		return res, err
 	}
-	if alertCount == 0 {
+	if cfgSeed.SampleData && alertCount == 0 {
 		if err := seedDemoAlerts(ctx, q, log); err != nil {
 			return res, err
 		}

@@ -180,9 +180,22 @@ func run(logLevel slog.Level) int {
 		log.Error("ingest secret", "err", err)
 		return 1
 	}
-	res, err := seed.Run(ctx, queries, log, struct {
-		AdminEmail, AdminPassword, IngestSecret string
-	}{cfg.AdminEmail, cfg.AdminPassword, ingestSecret}, registry)
+	// Sample data is OFF by default on the desktop: a native install starts
+	// clean. The Settings toggle flips the kv preference and re-runs reset.
+	sampleData, _, _ := kv.Get("sample_data")
+	wantSample := sampleData == "on"
+	ingestSource, err := kv.GetOrCreate("ingest_source", func() (string, error) {
+		return "edr", nil // the primary ingest source for the Aegis EDR
+	})
+	if err != nil {
+		log.Error("ingest source name", "err", err)
+		return 1
+	}
+	res, err := seed.Run(ctx, queries, log, seed.Config{
+		AdminEmail: cfg.AdminEmail, AdminPassword: cfg.AdminPassword, IngestSecret: ingestSecret,
+		SampleData:       wantSample,
+		IngestSourceName: ingestSource,
+	}, registry)
 	if err != nil {
 		log.Error("seed", "err", err)
 		return 1

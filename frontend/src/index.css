@@ -74,26 +74,27 @@
 /* ---- Dark theme - deep, quiet, professional (reference-calibrated) ---- */
 .dark {
   color-scheme: dark;
-  --outer: #0C0D10;
-  --bg: #121317;
-  --panel: #191B20;
-  --panel-2: #1F2228;
-  --sidebar: rgba(25, 27, 32, 0.88);
-  --hover: #242830;
-  --border: #292E37;
-  --border-strong: #3A4150;
-  --fg: #F2F4F7;
-  --fg-muted: #9AA3B2;
-  --fg-subtle: #7E8795;
-  --accent: #8B83E8;
-  --accent-hover: #A49DF2;
-  --accent-fg: #16142B;
-  --accent-soft: #2C2947;
+  /* Deep violet-black surfaces (reference: dark dashboard mockup) */
+  --outer: #0A0812;
+  --bg: #100D18;
+  --panel: #16121F;
+  --panel-2: #1C1726;
+  --sidebar: rgba(22, 18, 31, 0.88);
+  --hover: #241D31;
+  --border: #2B2438;
+  --border-strong: #3D344E;
+  --fg: #F2F1F7;
+  --fg-muted: #A29AB5;
+  --fg-subtle: #877FA0;
+  --accent: #8B5CF6;
+  --accent-hover: #9D74F8;
+  --accent-fg: #14101D;
+  --accent-soft: #2A2140;
 
-  --glass-shell-bg: rgba(18, 19, 23, 0.76);
-  --glass-bar-bg: rgba(18, 19, 23, 0.82);
-  --glass-pop-bg: rgba(31, 34, 40, 0.95);
-  --glass-border: rgba(58, 65, 80, 0.5);
+  --glass-shell-bg: rgba(16, 13, 24, 0.76);
+  --glass-bar-bg: rgba(16, 13, 24, 0.82);
+  --glass-pop-bg: rgba(28, 23, 38, 0.95);
+  --glass-border: rgba(61, 52, 78, 0.5);
 
   --shadow-shell: 0 0 0 1px rgba(0, 0, 0, 0.4), 0 1px 2px rgba(0, 0, 0, 0.45),
     0 12px 32px -8px rgba(0, 0, 0, 0.55), 0 32px 80px -16px rgba(0, 0, 0, 0.6);

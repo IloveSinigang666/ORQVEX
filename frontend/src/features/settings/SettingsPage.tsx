@@ -301,7 +301,8 @@ function ServiceSection() {
   const { data: status, isLoading } = useServiceStatus()
   const s = status?.status
 
-  const [sampleData, setSampleData] = useState(() => localStorage.getItem('soar-sample-data') !== 'off')
+  // Desktop default: OFF - a native install starts clean.
+  const [sampleData, setSampleData] = useState(() => localStorage.getItem('soar-sample-data') === 'on')
   const sampleMut = useMutation({
     mutationFn: (includeDemo: boolean) => resetData(includeDemo),
     onSuccess: (_res, includeDemo) => {
