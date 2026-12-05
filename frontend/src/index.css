@@ -58,7 +58,6 @@
   --accent-soft: #EEECFB;
 
   /* glass composites (opaque fallbacks live in the @supports block) */
-  --glass-shell-bg: rgba(255, 255, 255, 0.62);
   --glass-bar-bg: rgba(255, 255, 255, 0.78);
   --glass-pop-bg: rgba(255, 255, 255, 0.92);
   --glass-border: rgba(255, 255, 255, 0.65);
@@ -98,7 +97,6 @@
   --accent-fg: #FFFFFF;
   --accent-soft: rgba(139, 92, 246, 0.14);
 
-  --glass-shell-bg: rgba(9, 9, 9, 0.9);
   --glass-bar-bg: rgba(14, 14, 14, 0.88);
   --glass-pop-bg: rgba(33, 33, 33, 0.95);
   --glass-border: rgba(64, 64, 64, 0.5);
@@ -252,7 +250,8 @@ body::before {
   min-width: 0;
   position: relative;
   border-radius: var(--radius-shell);
-  background: var(--glass-shell-bg);
+  /* The screen is opaque: the device frame must never tint the app UI */
+  background: var(--bg);
   box-shadow: var(--screen-inset);
   overflow: hidden;
   isolation: isolate;
