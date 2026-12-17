@@ -25,6 +25,21 @@ control through approval gates, role based access and a tamper proof audit log.
   tamper rejection.
 - **Desktop app.** A Tauri shell for Windows, or use the web UI in a browser.
 
+## Download
+
+```bash
+git clone https://github.com/IloveSinigang666/ORQVEX.git
+cd ORQVEX
+```
+
+Or press the green **Code** button on GitHub and pick **Download ZIP**.
+
+Requirements: Docker, Go 1.26 or newer, Node 22 or newer.
+
+No prebuilt binaries are published yet. To build the Windows desktop
+installer from source, run `npm run desktop:build` inside `frontend`
+(needs the Rust toolchain).
+
 ## Quick start
 
 ```bash
