@@ -4,8 +4,9 @@ go 1.27.0
 
 require (
 	github.com/Microsoft/go-winio v0.6.2
-	github.com/golang-jwt/jwt/v5 v5.3.1
+	github.com/golang-jwt/jwt/v5 v5.4.0
 	github.com/google/uuid v1.6.0
+	golang.org/x/sys v0.50.0
 	modernc.org/sqlite v1.46.1
 	soar/backend v0.0.0-00010101000000-000000000000
 )
@@ -29,7 +30,6 @@ require (
 	golang.org/x/crypto v0.59.0 // indirect
 	golang.org/x/exp v0.0.0-20251023183803-a4bb9ffd2546 // indirect
 	golang.org/x/sync v0.25.0 // indirect
-	golang.org/x/sys v0.50.0 // indirect
 	golang.org/x/text v0.44.0 // indirect
 	golang.org/x/time v0.16.0 // indirect
 	modernc.org/libc v1.67.6 // indirect
