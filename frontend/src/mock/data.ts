@@ -76,12 +76,12 @@ export const INTEGRATIONS: Integration[] = [
 // ---- Credential vault ----------------------------------------------------------
 
 export const CREDENTIALS: Credential[] = [
-  { id: 'cred-abuseipdb', name: 'AbuseIPDB production key', integrationId: 'int-abuseipdb', type: 'api_key', masked: '••••••••••••7f2a', secret: 'sk-live-ab-4471a902c8e34d17', createdAt: NOW - 120 * DAY, lastRotated: NOW - 21 * DAY, lastUsed: NOW - 3 * 60_000 },
-  { id: 'cred-vt', name: 'VirusTotal premium key', integrationId: 'int-vt', type: 'api_key', masked: '••••••••••••c904', secret: 'vt-prem-8831d0be77a2f401', createdAt: NOW - 240 * DAY, lastRotated: NOW - 60 * DAY, lastUsed: NOW - 8 * 60_000 },
-  { id: 'int-cs-01', name: 'Falcon OAuth client', integrationId: 'int-cs', type: 'oauth2', masked: '••••••••••••31be', secret: 'cs-oauth-f3a9…', createdAt: NOW - 365 * DAY, lastRotated: NOW - 5 * DAY, lastUsed: NOW - 60_000 },
-  { id: 'cred-wazuh', name: 'Wazuh API credentials', integrationId: 'int-wazuh', type: 'basic', masked: '••••••••••••aa12', secret: 'wz-user:d0f2…', createdAt: NOW - 180 * DAY, lastRotated: NOW - 30 * DAY, lastUsed: NOW - 90_000 },
-  { id: 'cred-slack', name: 'Slack bot token', integrationId: 'int-slack', type: 'oauth2', masked: '••••••••••••8e77', secret: 'xoxb-2291-…', createdAt: NOW - 90 * DAY, lastRotated: NOW - 12 * DAY, lastUsed: NOW - 15 * 60_000 },
-  { id: 'cred-webhook-out', name: 'Outbound webhook signing secret', integrationId: 'int-teams', type: 'hmac_secret', masked: '••••••••••••5d33', secret: 'whsec-9a8b…', createdAt: NOW - 60 * DAY, lastRotated: NOW - 60 * DAY },
+  { id: 'cred-abuseipdb', name: 'AbuseIPDB production key', integrationId: 'int-abuseipdb', type: 'api_key', masked: '••••••••••••7f2a', secret: 'demo-abuseipdb-4471a902c8e34d17', createdAt: NOW - 120 * DAY, lastRotated: NOW - 21 * DAY, lastUsed: NOW - 3 * 60_000 },
+  { id: 'cred-vt', name: 'VirusTotal premium key', integrationId: 'int-vt', type: 'api_key', masked: '••••••••••••c904', secret: 'demo-virustotal-8831d0be77a2f401', createdAt: NOW - 240 * DAY, lastRotated: NOW - 60 * DAY, lastUsed: NOW - 8 * 60_000 },
+  { id: 'int-cs-01', name: 'Falcon OAuth client', integrationId: 'int-cs', type: 'oauth2', masked: '••••••••••••31be', secret: 'demo-falcon-f3a9…', createdAt: NOW - 365 * DAY, lastRotated: NOW - 5 * DAY, lastUsed: NOW - 60_000 },
+  { id: 'cred-wazuh', name: 'Wazuh API credentials', integrationId: 'int-wazuh', type: 'basic', masked: '••••••••••••aa12', secret: 'demo-wazuh-d0f2…', createdAt: NOW - 180 * DAY, lastRotated: NOW - 30 * DAY, lastUsed: NOW - 90_000 },
+  { id: 'cred-slack', name: 'Slack bot token', integrationId: 'int-slack', type: 'oauth2', masked: '••••••••••••8e77', secret: 'demo-slack-2291-…', createdAt: NOW - 90 * DAY, lastRotated: NOW - 12 * DAY, lastUsed: NOW - 15 * 60_000 },
+  { id: 'cred-webhook-out', name: 'Outbound webhook signing secret', integrationId: 'int-teams', type: 'hmac_secret', masked: '••••••••••••5d33', secret: 'demo-webhook-9a8b…', createdAt: NOW - 60 * DAY, lastRotated: NOW - 60 * DAY },
 ]
 
 // ---- Approvals -------------------------------------------------------------------

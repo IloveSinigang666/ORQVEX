@@ -2,10 +2,13 @@
 # credential vault (AES-GCM at rest), alert enrichment, health monitoring.
 $ErrorActionPreference = 'Stop'
 $base = 'http://localhost:8080/api/v1'
+# Local dev credentials come from .env (git-ignored) - never hardcode secrets.
+. (Join-Path $PSScriptRoot 'gate-env.ps1')
+$cfg = Get-GateConfig
 
 function Login {
   $l = Invoke-RestMethod -Method Post -Uri "$base/auth/login" -ContentType 'application/json' `
-    -Body (@{ email = 'admin@company.com'; password = 'soar-admin-3f6b5e12' } | ConvertTo-Json)
+    -Body (@{ email = 'admin@company.com'; password = $cfg['SOAR_ADMIN_PASSWORD'] } | ConvertTo-Json)
   return @{ token = $l.accessToken; headers = @{ Authorization = "Bearer $($l.accessToken)" } }
 }
 
@@ -47,7 +50,7 @@ for ($i = 0; $i -lt 30; $i++) {
 Write-Host "OK  rate limiter engaged after burst: $rateLimited (429 returned)"
 
 Write-Host "`n=== 6. CREDENTIAL VAULT (AES-256-GCM at rest) ===" -ForegroundColor Cyan
-$secret = "sk-live-test-$([guid]::NewGuid().ToString('N').Substring(0,12))"
+$secret = "test-key-$([guid]::NewGuid().ToString('N').Substring(0,12))"
 $cred = Invoke-RestMethod -Method Post -Uri "$base/credentials" -Headers $headers -ContentType 'application/json' `
   -Body (@{ name = "gate-test-key-$([guid]::NewGuid().ToString('N').Substring(0,6))"; type = 'api_key'; secret = $secret } | ConvertTo-Json)
 Write-Host "OK  credential created: masked=$($cred.masked)"

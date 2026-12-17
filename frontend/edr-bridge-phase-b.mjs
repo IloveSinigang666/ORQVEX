@@ -1,5 +1,8 @@
 // Phase B + C verification: aegis-edr connector, config surface, nodes,
 // seeded playbook, and a full fixture-mode playbook run against a real alert.
+import { loadGateEnv } from './gate-env.mjs'
+
+const { adminPassword } = loadGateEnv()
 const SOAR = 'http://localhost:8080/api/v1'
 const results = []
 const ok = (name, cond, detail = '') => {
@@ -9,7 +12,7 @@ const ok = (name, cond, detail = '') => {
 
 const login = await (await fetch(SOAR + '/auth/login', {
   method: 'POST', headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ email: 'admin@company.com', password: 'soar-admin-3f6b5e12' }),
+  body: JSON.stringify({ email: 'admin@company.com', password: adminPassword }),
 })).json()
 const token = login.accessToken
 const H = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }

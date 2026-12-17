@@ -2,6 +2,9 @@
 # rejection path; expiry path; correlation; reports.
 $ErrorActionPreference = 'Stop'
 $base = 'http://localhost:8080/api/v1'
+# Local dev credentials come from .env (git-ignored) - never hardcode secrets.
+. (Join-Path $PSScriptRoot 'gate-env.ps1')
+$cfg = Get-GateConfig
 
 function Login($email, $password) {
   $l = Invoke-RestMethod -Method Post -Uri "$base/auth/login" -ContentType 'application/json' `
@@ -10,7 +13,7 @@ function Login($email, $password) {
 }
 
 Write-Host "`n=== 1. RUN APPROVAL-GATED PLAYBOOK (critical alert) ===" -ForegroundColor Cyan
-$admin = Login 'admin@company.com' 'soar-admin-3f6b5e12'
+$admin = Login 'admin@company.com' $cfg['SOAR_ADMIN_PASSWORD']
 $pbs = (Invoke-RestMethod -Uri "$base/playbooks" -Headers $admin.headers).items
 $pb = ($pbs | Where-Object { $_.name -eq 'Endpoint Isolation - Approval Required' })[0]
 $alerts = (Invoke-RestMethod -Uri "$base/alerts?severity=critical&limit=5" -Headers $admin.headers).items
@@ -85,7 +88,7 @@ $escalation = (Invoke-RestMethod -Uri "$base/notifications" -Headers $admin.head
 Write-Host "OK  escalation notification: $($escalation.title)"
 
 Write-Host "`n=== 7. CORRELATION (shared indicator -> linked case) ===" -ForegroundColor Cyan
-$secret = 'whsec-2d66e947a0f01ddd07ecf508e2629b9ecfe49e3ef1fa62e606002d53d00fe00e'
+$secret = $cfg['SOAR_INGEST_HMAC_SECRET']
 $nonce = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
 $payload = "{`"title`":`"Phase 5 gate - repeat beaconing`",`"description`":`"Correlation test.`",`"severity`":`"high`",`"category`":`"intrusion`",`"external_id`":`"p5-$nonce`",`"asset`":{`"hostname`":`"WS-FIN-2041`"},`"src_ip`":`"45.133.1.87`"}"
 $t = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()

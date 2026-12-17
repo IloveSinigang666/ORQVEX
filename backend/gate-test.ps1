@@ -1,11 +1,14 @@
 # SOAR Phase 1 gate test: ingestion -> dedup -> incidents -> audit chain.
 $ErrorActionPreference = 'Stop'
 $base = 'http://localhost:8080/api/v1'
-$secret = 'whsec-2d66e947a0f01ddd07ecf508e2629b9ecfe49e3ef1fa62e606002d53d00fe00e'
+# Local dev credentials come from .env (git-ignored) - never hardcode secrets.
+. (Join-Path $PSScriptRoot 'gate-env.ps1')
+$cfg = Get-GateConfig
+$secret = $cfg['SOAR_INGEST_HMAC_SECRET']
 
 Write-Host "`n=== 1. LOGIN ===" -ForegroundColor Cyan
 $login = Invoke-RestMethod -Method Post -Uri "$base/auth/login" -ContentType 'application/json' `
-  -Body (@{ email = 'admin@company.com'; password = 'soar-admin-3f6b5e12' } | ConvertTo-Json)
+  -Body (@{ email = 'admin@company.com'; password = $cfg['SOAR_ADMIN_PASSWORD'] } | ConvertTo-Json)
 $tok = $login.accessToken
 $headers = @{ Authorization = "Bearer $tok" }
 Write-Host "OK  authenticated as $($login.user.name) (role=$($login.user.role))"
