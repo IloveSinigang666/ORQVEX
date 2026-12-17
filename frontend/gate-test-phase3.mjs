@@ -2,6 +2,9 @@
 // run it on the engine, and verify export/re-import round-trip.
 import { chromium } from 'playwright'
 import { readFileSync } from 'fs'
+import { loadGateEnv } from './gate-env.mjs'
+
+const { adminPassword } = loadGateEnv()
 
 const BASE = 'http://localhost:5173'
 const API = 'http://localhost:8080/api/v1'
@@ -16,7 +19,7 @@ page.on('console', (m) => { if (m.type() === 'error') errors.push(`[console] ${m
 async function apiLogin() {
   const l = await (await fetch(`${API}/auth/login`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: 'admin@company.com', password: 'soar-admin-3f6b5e12' }),
+    body: JSON.stringify({ email: 'admin@company.com', password: adminPassword }),
   })).json()
   return l.accessToken
 }

@@ -2,12 +2,15 @@
 # headers; audit chain integrity; load baseline via loadgen.
 $ErrorActionPreference = 'Stop'
 $base = 'http://localhost:8080/api/v1'
+# Local dev credentials come from .env (git-ignored) - never hardcode secrets.
+. (Join-Path $PSScriptRoot 'gate-env.ps1')
+$cfg = Get-GateConfig
 
 # Ensure the server is running (detached, survives this session).
 try { Invoke-RestMethod -Uri "$base/health" -TimeoutSec 2 | Out-Null }
 catch {
-  Start-Process -FilePath 'C:\Users\Tristan\Desktop\Project\BLUE\SOAR\backend\soar-server.exe' `
-    -WorkingDirectory 'C:\Users\Tristan\Desktop\Project\BLUE\SOAR\backend' -WindowStyle Hidden
+  Start-Process -FilePath (Join-Path $PSScriptRoot 'soar-server.exe') `
+    -WorkingDirectory $PSScriptRoot -WindowStyle Hidden
   Start-Sleep -Seconds 5
 }
 
@@ -26,7 +29,7 @@ function Wait-Terminal($headers, $execId, $timeoutSec = 60) {
   return $e
 }
 
-$admin = Login 'admin@company.com' 'soar-admin-3f6b5e12'
+$admin = Login 'admin@company.com' $cfg['SOAR_ADMIN_PASSWORD']
 $headers = $admin.headers
 
 Write-Host "`n=== 1. SECURITY HEADERS ===" -ForegroundColor Cyan
@@ -82,7 +85,7 @@ Write-Host "OK  execution after redis restart: $($e.status)"
 try { docker exec soar-redis redis-cli ping 2>$null | Out-Null } catch {}
 
 Write-Host "`n=== 5. PERFORMANCE BASELINE (loadgen 300x10) ===" -ForegroundColor Cyan
-$secret = 'whsec-2d66e947a0f01ddd07ecf508e2629b9ecfe49e3ef1fa62e606002d53d00fe00e'
+$secret = $cfg['SOAR_INGEST_HMAC_SECRET']
 $lo = go run ./cmd/loadgen -n 300 -c 10 -hmac $secret 2>&1
 $lo | ForEach-Object { Write-Host "     $_" }
 

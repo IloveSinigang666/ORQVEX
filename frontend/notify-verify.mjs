@@ -2,6 +2,9 @@
 // channels, both against local throwaway receivers. No external services.
 import net from 'net'
 import crypto from 'crypto'
+import { loadGateEnv } from './gate-env.mjs'
+
+const { adminPassword } = loadGateEnv()
 
 const SOAR = 'http://localhost:8080/api/v1'
 const results = []
@@ -66,7 +69,7 @@ await new Promise((r) => discordSrv.listen(2530, '127.0.0.1', r))
 // ---------- login ----------
 const login = await (await fetch(SOAR + '/auth/login', {
   method: 'POST', headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ email: 'admin@company.com', password: 'soar-admin-3f6b5e12' }),
+  body: JSON.stringify({ email: 'admin@company.com', password: adminPassword }),
 })).json()
 const token = login.accessToken
 const H = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }

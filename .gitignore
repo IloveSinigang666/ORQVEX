@@ -39,6 +39,7 @@ yarn-error.log*
 pnpm-debug.log*
 
 # ---- Test / gate artifacts --------------------------------------------------
+*-result.txt
 frontend/phase3-export.json
 docs/screenshots/tmp-*
 coverage/

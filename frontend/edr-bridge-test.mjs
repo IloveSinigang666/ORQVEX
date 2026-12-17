@@ -3,6 +3,9 @@
 // the raw body in the X-Aegis-Signature header).
 import crypto from 'crypto'
 import { execSync } from 'child_process'
+import { loadGateEnv } from './gate-env.mjs'
+
+const { adminPassword } = loadGateEnv()
 
 // The EDR webhook row is the single source of truth for the shared secret:
 // this script reads it from the EDR's Postgres (docker exec) instead of
@@ -36,7 +39,7 @@ const ok = (name, cond, detail = '') => {
 // 1. admin login
 const login = await fetch(SOAR + '/auth/login', {
   method: 'POST', headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ email: 'admin@company.com', password: 'soar-admin-3f6b5e12' }),
+  body: JSON.stringify({ email: 'admin@company.com', password: adminPassword }),
 })
 const loginBody = await login.json()
 const token = loginBody.accessToken
